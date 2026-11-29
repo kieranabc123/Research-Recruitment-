@@ -106,11 +106,13 @@ LANGUAGE_CODE = "en-gb"
 TIME_ZONE = "Europe/London"
 USE_TZ = True
 
+# our own static files. Bootstrap is kept here so the site works without internet
 STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
-# Logging: logins, failed logins, researcher decisions and profile changes go to logs/activity.log
+# Logging: logins, failed logins, researcher decisions, profile changes and applications go to logs/activity.log
 LOG_DIR = BASE_DIR / "logs"
 LOG_DIR.mkdir(exist_ok=True)
 
@@ -125,5 +127,8 @@ LOGGING = {
             "formatter": "simple",
         },
     },
-    "loggers": {"accounts": {"handlers": ["file"], "level": "INFO"}},
+    "loggers": {
+        "accounts": {"handlers": ["file"], "level": "INFO"},
+        "studies": {"handlers": ["file"], "level": "INFO"},
+    },
 }

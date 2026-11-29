@@ -12,6 +12,7 @@
       <div class="alert alert-warning" role="alert">Your profile is not complete yet.</div>
       <a class="btn btn-primary" href="{% url 'accounts:profile' %}">Complete profile</a>
     {% endif %}
+    <a class="btn btn-link text-danger" href="{% url 'accounts:delete_account' %}">Delete my account</a>
 
   {% elif user.is_researcher %}
     {% if user.approved %}

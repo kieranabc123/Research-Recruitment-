@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Delete my account{% endblock %}
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+      <h1 class="h3 mb-3">Delete my account</h1>
+      <p>This deletes your account, your profile and all your applications. It can't be undone.</p>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% include "_form_fields.html" %}
+        <button type="submit" class="btn btn-danger">Delete my account</button>
+        <a class="btn btn-link" href="{% url 'accounts:dashboard' %}">Cancel</a>
+      </form>
+    </div>
+  </div>
+{% endblock %}

@@ -78,6 +78,22 @@ class ChangePasswordForm(StyleFieldsMixin, PasswordChangeForm):
         self._style_fields()
 
 
+# Delete account: the password has to be typed again, so nobody else can do it on a shared computer
+class DeleteAccountForm(StyleFieldsMixin, forms.Form):
+    password = forms.CharField(label="Your password", widget=forms.PasswordInput)
+
+    def __init__(self, user, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        self._style_fields()
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        if not self.user.check_password(password):
+            raise forms.ValidationError("That password is not right.")
+        return password
+
+
 # Sign up: nobody can register as an admin, the terms box has to be ticked and each
 # email can only be used once, so a password reset only goes to one account.
 class RegisterForm(StyleFieldsMixin, UserCreationForm):
