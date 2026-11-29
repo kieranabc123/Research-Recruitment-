@@ -41,6 +41,7 @@
         <div class="card-body">
           <ul class="list-unstyled mb-3">
             <li><strong>Time:</strong> {{ study.time_commitment_minutes }} minutes</li>
+            {% if spaces_left is not None %}<li><strong>Spaces left:</strong> {{ spaces_left }}</li>{% endif %}
             {% if study.reward %}<li><strong>Reward:</strong> {{ study.reward }}</li>{% endif %}
             {% if study.start_date %}<li><strong>Starts:</strong> {{ study.start_date|date:"j M Y" }}</li>{% endif %}
             {% if study.end_date %}<li><strong>Ends:</strong> {{ study.end_date|date:"j M Y" }}</li>{% endif %}
@@ -48,8 +49,31 @@
               <li><strong>Apply by:</strong> {{ study.application_deadline|date:"j M Y" }}</li>
             {% endif %}
           </ul>
-          <!-- FELIX: the apply form and consent tickbox go here -->
-          <button type="button" class="btn btn-primary w-100" disabled>Apply</button>
+          {% if application and application.status != 'withdrawn' %}
+            <p class="mb-1">You applied to this study.</p>
+            <p class="mb-3">Status: <span class="badge text-bg-secondary">{{ application.get_status_display }}</span></p>
+            <a href="{% url 'pages:my_applications' %}" class="btn btn-outline-secondary w-100">My applications</a>
+          {% elif not profile_complete %}
+            <p>Complete your profile to apply.</p>
+            <a href="{% url 'accounts:profile' %}" class="btn btn-primary w-100">Go to my profile</a>
+          {% elif not taking_applications %}
+            <p class="mb-0">This study is not taking applications.</p>
+          {% elif not eligible %}
+            <p class="mb-0">You do not meet the requirements for this study.</p>
+          {% elif full %}
+            <p class="mb-0">This study is full.</p>
+          {% else %}
+            <form method="post" action="{% url 'pages:study_apply' study.pk %}">
+              {% csrf_token %}
+              {% if study.consent_text %}
+                <div class="form-check mb-3">
+                  <input class="form-check-input" type="checkbox" name="consent" id="consent">
+                  <label class="form-check-label" for="consent">I have read the consent information and I agree to take part.</label>
+                </div>
+              {% endif %}
+              <button type="submit" class="btn btn-primary w-100">Apply</button>
+            </form>
+          {% endif %}
         </div>
       </div>
     </div>

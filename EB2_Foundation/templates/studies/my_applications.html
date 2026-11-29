@@ -17,8 +17,12 @@
             <td>{{ application.applied_at|date:"j M Y" }}</td>
             <td><span class="badge text-bg-secondary">{{ application.get_status_display }}</span></td>
             <td>
-              <!-- FELIX: the withdraw action goes here -->
-              <button type="button" class="btn btn-outline-danger btn-sm" disabled>Withdraw</button>
+              {% if application.status == 'pending' or application.status == 'accepted' %}
+                <form method="post" action="{% url 'pages:application_withdraw' application.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline-danger btn-sm">Withdraw</button>
+                </form>
+              {% endif %}
             </td>
           </tr>
         {% empty %}

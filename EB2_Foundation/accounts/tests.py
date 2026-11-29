@@ -1,18 +1,22 @@
 import re
 from datetime import timedelta
+from io import StringIO
 
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth.models import AnonymousUser
 from django.core import mail
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
-from django.test import RequestFactory, TestCase
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from .forms import ProfileForm
 from .models import ParticipantProfile, User
 from .permissions import role_required
+from studies.models import Application, Study
 
 PASSWORD = "a-Good-pass-123"
 
@@ -406,3 +410,87 @@ class LoginLimitTests(TestCase):
         with self.assertLogs("accounts", level="WARNING") as logs:
             self.client.post(self.url, {"username": "locky", "password": PASSWORD})
         self.assertTrue(any("login blocked" in line for line in logs.output))
+
+
+# The demo command
+class SeedDemoTests(TestCase):
+    def test_refuses_to_run_when_debug_is_off(self):
+        with self.assertRaises(CommandError):
+            call_command("seed_demo", stdout=StringIO())
+
+    @override_settings(DEBUG=True)
+    def test_runs_again_to_reset_the_demo(self):
+        call_command("seed_demo", stdout=StringIO())
+        waiting = User.objects.get(username="demo_pending_researcher")
+        waiting.approved = True
+        waiting.save()
+        participant = User.objects.get(username="demo_participant")
+        study = Study.objects.get(title="Sleep and study habits")
+        Application.objects.create(participant=participant, study=study)
+        admin = User.objects.get(username="demo_admin")
+        admin.set_password("something-else")
+        admin.save()
+
+        call_command("seed_demo", stdout=StringIO())
+
+        self.assertFalse(User.objects.get(username="demo_pending_researcher").approved)
+        self.assertEqual(Application.objects.count(), 0)
+        self.assertTrue(User.objects.get(username="demo_admin").check_password("Demo1234"))
+
+
+# Deleting your own account
+class DeleteAccountTests(TestCase):
+    def setUp(self):
+        self.url = reverse("accounts:delete_account")
+        self.user = User.objects.create_user("goner", "goner@example.com", PASSWORD)
+        self.client.force_login(self.user)
+
+    def test_the_page_loads_and_the_dashboard_links_to_it(self):
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+        self.assertIn(self.url, self.client.get(reverse("accounts:dashboard")).content.decode())
+
+    def test_wrong_password_keeps_the_account(self):
+        response = self.client.post(self.url, {"password": "wrong"})
+        self.assertContains(response, "That password is not right.")
+        self.assertTrue(User.objects.filter(username="goner").exists())
+
+    def test_right_password_deletes_the_account_profile_and_applications(self):
+        researcher = User.objects.create_user(
+            "boss", "boss@example.com", PASSWORD, role="researcher", approved=True
+        )
+        study = Study.objects.create(
+            researcher=researcher, title="A study", description="x", time_commitment_minutes=5
+        )
+        Application.objects.create(participant=self.user, study=study)
+        response = self.client.post(self.url, {"password": PASSWORD})
+        self.assertRedirects(response, reverse("home"))
+        self.assertFalse(User.objects.filter(username="goner").exists())
+        self.assertEqual(ParticipantProfile.objects.count(), 0)
+        self.assertEqual(Application.objects.count(), 0)
+        self.assertTrue(User.objects.filter(username="boss").exists())
+        self.assertEqual(Study.objects.count(), 1)
+
+    def test_the_person_is_logged_out(self):
+        self.client.post(self.url, {"password": PASSWORD})
+        response = self.client.get(reverse("accounts:dashboard"))
+        self.assertRedirects(response, "/accounts/login/?next=/accounts/dashboard/")
+
+    def test_the_deletion_is_logged(self):
+        with self.assertLogs("accounts", level="INFO") as logs:
+            self.client.post(self.url, {"password": PASSWORD})
+        self.assertTrue(any("account deleted: 'goner'" in line for line in logs.output))
+
+    def test_the_email_can_be_used_again(self):
+        self.client.post(self.url, {"password": PASSWORD})
+        self.client.post(reverse("accounts:register"), {**REGISTER_DATA, "email": "goner@example.com"})
+        self.assertTrue(User.objects.filter(email="goner@example.com").exists())
+
+    def test_researchers_cannot_use_it(self):
+        self.client.force_login(
+            User.objects.create_user("res", "res@example.com", PASSWORD, role="researcher")
+        )
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_logged_out_goes_to_login(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 302)

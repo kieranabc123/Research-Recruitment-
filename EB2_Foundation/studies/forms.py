@@ -5,10 +5,9 @@ from accounts.models import ParticipantProfile
 from .models import Study
 
 
+# the choices come from the participant profile, so the two always match
 def _profile_choices(field_name):
-    """Read the options straight from the participant profile, so the two always match."""
-    field = ParticipantProfile._meta.get_field(field_name)
-    return [(value, label) for value, label in field.choices if value != ""]
+    return ParticipantProfile._meta.get_field(field_name).choices
 
 
 class StudyForm(forms.ModelForm):

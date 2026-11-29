@@ -9,7 +9,7 @@
   <div class="table-responsive">
     <table class="table align-middle">
       <thead>
-        <tr><th>Title</th><th>Status</th><th>Deadline</th><th>Applicants</th><th></th></tr>
+        <tr><th>Title</th><th>Status</th><th>Deadline</th><th>Applicants</th><th>Accepted</th><th></th></tr>
       </thead>
       <tbody>
         {% for study in studies %}
@@ -18,13 +18,14 @@
             <td><span class="badge text-bg-secondary">{{ study.get_status_display }}</span></td>
             <td>{% if study.application_deadline %}{{ study.application_deadline|date:"j M Y" }}{% else %}-{% endif %}</td>
             <td>{{ study.applicant_count }}</td>
+            <td>{{ study.accepted_count }}{% if study.max_participants %} of {{ study.max_participants }}{% endif %}</td>
             <td>
               <a href="{% url 'pages:study_edit' study.pk %}" class="btn btn-outline-secondary btn-sm">Edit</a>
               <a href="{% url 'pages:study_applicants' study.pk %}" class="btn btn-outline-primary btn-sm">Applicants</a>
             </td>
           </tr>
         {% empty %}
-          <tr><td colspan="5">You haven't created any studies yet.</td></tr>
+          <tr><td colspan="6">You haven't created any studies yet.</td></tr>
         {% endfor %}
       </tbody>
     </table>

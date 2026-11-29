@@ -20,6 +20,7 @@ urlpatterns = [
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("profile/", views.profile_edit, name="profile"),
+    path("delete/", views.delete_account, name="delete_account"),
     # forgot password: ask for a link, get it by email, choose a new password
     path(
         "password-reset/",
