@@ -1,38 +1,56 @@
 {% extends "base.html" %}
 {% block title %}Open studies{% endblock %}
-{% block content %}
-  <h1 class="h3 mb-4">Open studies</h1>
+{% block body_class %}auth-page{% endblock %}
+{% block nav %}{% endblock %}
+
+{% block main %}
+<div class="app-shell">
+  {% include "_member_header.html" %}
+
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} m-3" role="alert">{{ message }}</div>
+  {% endfor %}
 
   {% if not profile_complete %}
-    <div class="alert alert-warning" role="alert">
+    <div class="alert alert-warning m-3" role="alert">
       Complete your profile to see the studies you can take part in.
       <a href="{% url 'accounts:profile' %}" class="alert-link">Go to my profile</a>
     </div>
   {% endif %}
 
-  <div class="row g-3">
-    {% for study in studies %}
-      <div class="col-12 col-md-6 col-lg-4">
-        <div class="card h-100">
-          <div class="card-body d-flex flex-column">
-            {% if study.category %}
-              <span class="badge text-bg-light border align-self-start mb-2">{{ study.get_category_display }}</span>
-            {% endif %}
-            <h2 class="h5 card-title">{{ study.title }}</h2>
-            <p class="card-text">{{ study.description|truncatewords:25 }}</p>
-            <ul class="list-unstyled small text-muted mb-3">
-              <li>{{ study.time_commitment_minutes }} minutes</li>
-              {% if study.reward %}<li>Reward: {{ study.reward }}</li>{% endif %}
-              {% if study.application_deadline %}
-                <li>Apply by {{ study.application_deadline|date:"j M Y" }}</li>
-              {% endif %}
-            </ul>
-            <a href="{% url 'pages:study_detail' study.pk %}" class="btn btn-primary mt-auto">View study</a>
-          </div>
-        </div>
-      </div>
-    {% empty %}
-      {% if profile_complete %}<p>There are no open studies you can take part in right now.</p>{% endif %}
-    {% endfor %}
+  <div class="filters">
+    <span class="filters-title">Filters</span>
+    <button type="button" class="filter-chip" disabled title="Filters coming soon">Courses</button>
+    <button type="button" class="filter-chip" disabled title="Filters coming soon">Tags</button>
+    <button type="button" class="filter-chip is-add" disabled title="Filters coming soon">Add Filter</button>
   </div>
+
+  {% for study in studies %}
+    <div class="study-card">
+      <div class="study-card-head">
+        <h2 class="study-title">{{ study.title }}</h2>
+        {% if study.reward %}<span class="study-reward">{{ study.reward }}</span>{% endif %}
+      </div>
+      <p class="study-desc">{{ study.description|truncatewords:25 }}</p>
+
+      <div class="d-flex justify-content-between align-items-end gap-2 flex-wrap">
+        {% if study.category %}
+          <span class="study-tag"><span class="k">Subject</span><span>{{ study.get_category_display }}</span></span>
+        {% else %}
+          <span></span>
+        {% endif %}
+        <dl class="study-meta">
+          <dt>Duration</dt><dd>{{ study.time_commitment_minutes }} mins</dd>
+          {% if study.application_deadline %}
+            <dt>Deadline</dt><dd>{{ study.application_deadline|date:"d/m/y" }}</dd>
+          {% endif %}
+        </dl>
+      </div>
+
+      <a href="{% url 'pages:study_detail' study.pk %}" class="btn btn-app btn-blue w-100 mt-3">View study</a>
+    </div>
+  {% empty %}
+    {% if profile_complete %}<p class="px-4 mt-4">There are no open studies you can take part in right now.</p>{% endif %}
+  {% endfor %}
+</div>
 {% endblock %}

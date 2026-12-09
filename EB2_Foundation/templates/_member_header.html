@@ -1,0 +1,74 @@
+{% with current=request.resolver_match.view_name %}
+<header class="member-header">
+  <div class="mh-top">
+    <button type="button" class="mh-icon-btn" id="mhToggle" aria-label="Show or hide the shortcuts">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <button type="button" class="mh-icon-btn mh-disabled" title="Inbox coming soon" aria-label="Inbox coming soon" disabled>
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 13h5l1 3h6l1-3h5"/></svg>
+    </button>
+  </div>
+
+  <h1 class="mh-name">{{ user.get_full_name|default:user.username }}</h1>
+
+  <div class="mh-profile">
+    <a href="{% if user.role == 'participant' %}{% url 'accounts:profile' %}{% else %}{% url 'accounts:dashboard' %}{% endif %}" class="mh-avatar" aria-label="Your profile">{{ user.username|slice:":1"|upper }}</a>
+    <div class="mh-card">
+      {% if user.role == 'participant' %}
+        <div class="fw-semibold">{{ user.profile.course|default:"Course not added yet" }}</div>
+        <div class="mt-2"><span class="mh-muted">Age</span> {{ user.profile.age_band|default:"-" }}</div>
+      {% endif %}
+      <div><span class="mh-muted">Account type</span> {{ user.get_role_display }}</div>
+    </div>
+  </div>
+</header>
+
+<nav class="shortcuts" id="mhShortcuts" aria-label="Shortcuts">
+  <button type="button" class="shortcuts-arrow" id="mhLeft" aria-label="Scroll left">&#8249;</button>
+  <div class="shortcuts-row" id="mhRow">
+    {% if user.role == 'participant' %}
+      <a class="shortcut {% if current == 'accounts:profile' %}active{% endif %}" href="{% url 'accounts:profile' %}">
+        <span class="shortcut-circle"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+        <span class="shortcut-label">Profile</span>
+      </a>
+      <a class="shortcut {% if current == 'pages:study_list' %}active{% endif %}" href="{% url 'pages:study_list' %}">
+        <span class="shortcut-circle"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg></span>
+        <span class="shortcut-label">Browse Studies</span>
+      </a>
+      <a class="shortcut {% if current == 'pages:my_applications' %}active{% endif %}" href="{% url 'pages:my_applications' %}">
+        <span class="shortcut-circle"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span>
+        <span class="shortcut-label">My Applications</span>
+      </a>
+    {% endif %}
+    {% if user.role == 'researcher' and user.approved %}
+      <a class="shortcut {% if current == 'pages:researcher_studies' %}active{% endif %}" href="{% url 'pages:researcher_studies' %}">
+        <span class="shortcut-circle"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span>
+        <span class="shortcut-label">My Studies</span>
+      </a>
+    {% endif %}
+    {% if user.role == 'admin' %}
+      <a class="shortcut" href="{% url 'admin:index' %}">
+        <span class="shortcut-circle"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+        <span class="shortcut-label">Admin</span>
+      </a>
+    {% endif %}
+    <a class="shortcut {% if current == 'accounts:dashboard' %}active{% endif %}" href="{% url 'accounts:dashboard' %}">
+      <span class="shortcut-circle"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+      <span class="shortcut-label">Dashboard</span>
+    </a>
+  </div>
+  <button type="button" class="shortcuts-arrow" id="mhRight" aria-label="Scroll right">&#8250;</button>
+</nav>
+
+<script>
+  (function () {
+    var row = document.getElementById('mhRow');
+    document.getElementById('mhLeft').onclick = function () { row.scrollBy({left: -150}); };
+    document.getElementById('mhRight').onclick = function () { row.scrollBy({left: 150}); };
+    document.getElementById('mhToggle').onclick = function () {
+      document.getElementById('mhShortcuts').classList.toggle('is-hidden');
+    };
+  })();
+</script>
+{% endwith %}
+

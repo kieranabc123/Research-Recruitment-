@@ -63,6 +63,14 @@ class ParticipantProfile(models.Model):
         NO = "no", "No"
         PREFER_NOT = "prefer_not", "Prefer not to say"
 
+    class Year(models.TextChoices):
+        Y1 = "1", "Year 1"
+        Y2 = "2", "Year 2"
+        Y3 = "3", "Year 3"
+        Y4 = "4", "Year 4"
+        PLACEMENT = "placement", "Placement year"
+        POSTGRAD = "postgrad", "Postgraduate"
+
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -77,6 +85,12 @@ class ParticipantProfile(models.Model):
         blank=True,
         verbose_name="Do you have a long-term health condition?",
     )
+
+    # extra profile details from the designer's Profile Manager page
+    course = models.CharField(max_length=100, blank=True)
+    year = models.CharField(max_length=10, choices=Year.choices, blank=True)
+    modules = models.TextField(blank=True, help_text="One module per line.")
+    skills = models.TextField(blank=True, help_text="One skill per line.")
 
     # health is sensitive data, so we keep a separate consent and when it was given
     sensitive_consent = models.BooleanField(default=False)

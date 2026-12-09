@@ -1,15 +1,46 @@
 {% extends "base.html" %}
 {% block title %}Create an account{% endblock %}
-{% block content %}
-  <div class="row justify-content-center">
-    <div class="col-md-7 col-lg-6">
-      <h1 class="h3 mb-3">Create an account</h1>
-      <form method="post" novalidate>
-        {% csrf_token %}
-        {% include "_form_fields.html" %}
-        <button type="submit" class="btn btn-primary">Create account</button>
-      </form>
-      <p class="mt-3">Already have an account? <a href="{% url 'accounts:login' %}">Log in</a>.</p>
-    </div>
-  </div>
+{% block body_class %}auth-page{% endblock %}
+{% block nav %}{% endblock %}
+
+{% block main %}
+<div class="app-shell">
+  <div class="hero hero--short"><h1 class="fs-2">Research Recruitment App</h1></div>
+
+  <form method="post" novalidate class="px-4 mt-5">
+    {% csrf_token %}
+    <h2 class="text-center fs-3 mb-4">Sign up</h2>
+    {{ form.non_field_errors }}
+
+    {% for field in form %}
+      {% if field.field.widget.input_type == 'checkbox' or field.field.widget.input_type == 'radio' %}
+        <div class="mb-3 small">
+          {% if field.field.widget.input_type == 'checkbox' %}
+            {{ field }} <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {% else %}
+            <p class="mb-1 fw-semibold">{{ field.label }}</p>
+            {{ field }}
+          {% endif %}
+          {{ field.errors }}
+        </div>
+      {% else %}
+        <div class="outlined">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+          {{ field.errors }}
+        </div>
+      {% endif %}
+    {% endfor %}
+
+    <button type="submit" class="btn btn-app btn-blue w-100 mb-3">Sign up</button>
+    <p class="text-center small">
+      Already have an account? <a href="{% url 'accounts:login' %}">Log in</a>
+    </p>
+    <p class="text-center small fw-semibold mb-4">
+      By clicking signup you are agreeing to the
+      <a href="{% url 'terms' %}">terms and conditions</a> and <a href="#">privacy policy</a>
+    </p>
+  </form>
+</div>
 {% endblock %}

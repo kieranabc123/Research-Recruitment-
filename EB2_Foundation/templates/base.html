@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Study matching{% endblock %}</title>
   <link href="{% static 'bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link href="{% static 'css/style.css' %}" rel="stylesheet">
 </head>
-<body class="d-flex flex-column min-vh-100">
+<body class="d-flex flex-column min-vh-100 {% block body_class %}{% endblock %}">
+  {% block nav %}
   <nav class="navbar navbar-expand-md bg-body-tertiary border-bottom">
     <div class="container">
       <a class="navbar-brand" href="{% url 'home' %}">Study matching</a>
@@ -51,7 +54,9 @@
       </div>
     </div>
   </nav>
+  {% endblock %}
 
+  {% block main %}
   <main class="container py-4 flex-grow-1">
     {% if messages %}
       {% for message in messages %}
@@ -60,6 +65,7 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+  {% endblock %}
 
   <script src="{% static 'bootstrap/bootstrap.bundle.min.js' %}"></script>
 </body>
