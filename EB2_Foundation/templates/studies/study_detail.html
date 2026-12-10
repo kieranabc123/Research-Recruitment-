@@ -1,81 +1,91 @@
 {% extends "base.html" %}
 {% block title %}{{ study.title }}{% endblock %}
-{% block content %}
-  <a href="{% url 'pages:study_list' %}" class="btn btn-link ps-0 mb-3">&larr; Back to studies</a>
+{% block body_class %}auth-page{% endblock %}
+{% block nav %}{% endblock %}
 
-  <div class="row">
-    <div class="col-12 col-lg-8">
-      {% if study.category %}
-        <span class="badge text-bg-light border mb-2">{{ study.get_category_display }}</span>
-      {% endif %}
-      <h1 class="h3">{{ study.title }}</h1>
-      <p>{{ study.description|linebreaksbr }}</p>
+{% block main %}
+<div class="app-shell">
+  {% include "_member_header.html" %}
 
-      <h2 class="h5 mt-4">Who can take part</h2>
-      <ul class="list-unstyled">
-        <li><strong>Age:</strong>
-          {% if study.allowed_age_bands %}{{ study.allowed_age_bands|join:", " }}{% else %}Anyone{% endif %}</li>
-        <li><strong>Education:</strong>
-          {% if study.allowed_education_levels %}{{ study.allowed_education_levels|join:", " }}{% else %}Anyone{% endif %}</li>
-        <li><strong>Health:</strong>
-          {% if study.allowed_health_conditions %}{{ study.allowed_health_conditions|join:", " }}{% else %}Anyone{% endif %}</li>
-      </ul>
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} m-3" role="alert">{{ message }}</div>
+  {% endfor %}
 
-      {% if study.sessions.all %}
-        <h2 class="h5 mt-4">Sessions</h2>
-        <ul>
-          {% for session in study.sessions.all %}
-            <li>{{ session.starts_at|date:"D j M Y, H:i" }}</li>
-          {% endfor %}
-        </ul>
-      {% endif %}
+  <div class="px-4 mt-3">
+    <a href="{% url 'pages:study_list' %}" class="manage-link">&larr; Back to studies</a>
 
-      {% if study.consent_text %}
-        <h2 class="h5 mt-4">Consent information</h2>
-        <div class="border rounded p-3 bg-body-tertiary">{{ study.consent_text|linebreaks }}</div>
-      {% endif %}
+    <div class="study-card-head mt-3">
+      <h2 class="study-title">{{ study.title }}</h2>
+      {% if study.reward %}<span class="study-reward">{{ study.reward }}</span>{% endif %}
     </div>
 
-    <div class="col-12 col-lg-4 mt-4 mt-lg-0">
-      <div class="card">
-        <div class="card-body">
-          <ul class="list-unstyled mb-3">
-            <li><strong>Time:</strong> {{ study.time_commitment_minutes }} minutes</li>
-            {% if spaces_left is not None %}<li><strong>Spaces left:</strong> {{ spaces_left }}</li>{% endif %}
-            {% if study.reward %}<li><strong>Reward:</strong> {{ study.reward }}</li>{% endif %}
-            {% if study.start_date %}<li><strong>Starts:</strong> {{ study.start_date|date:"j M Y" }}</li>{% endif %}
-            {% if study.end_date %}<li><strong>Ends:</strong> {{ study.end_date|date:"j M Y" }}</li>{% endif %}
-            {% if study.application_deadline %}
-              <li><strong>Apply by:</strong> {{ study.application_deadline|date:"j M Y" }}</li>
-            {% endif %}
-          </ul>
-          {% if application and application.status != 'withdrawn' %}
-            <p class="mb-1">You applied to this study.</p>
-            <p class="mb-3">Status: <span class="badge text-bg-secondary">{{ application.get_status_display }}</span></p>
-            <a href="{% url 'pages:my_applications' %}" class="btn btn-outline-secondary w-100">My applications</a>
-          {% elif not profile_complete %}
-            <p>Complete your profile to apply.</p>
-            <a href="{% url 'accounts:profile' %}" class="btn btn-primary w-100">Go to my profile</a>
-          {% elif not taking_applications %}
-            <p class="mb-0">This study is not taking applications.</p>
-          {% elif not eligible %}
-            <p class="mb-0">You do not meet the requirements for this study.</p>
-          {% elif full %}
-            <p class="mb-0">This study is full.</p>
-          {% else %}
-            <form method="post" action="{% url 'pages:study_apply' study.pk %}">
-              {% csrf_token %}
-              {% if study.consent_text %}
-                <div class="form-check mb-3">
-                  <input class="form-check-input" type="checkbox" name="consent" id="consent">
-                  <label class="form-check-label" for="consent">I have read the consent information and I agree to take part.</label>
-                </div>
-              {% endif %}
-              <button type="submit" class="btn btn-primary w-100">Apply</button>
-            </form>
+    {% if study.category %}
+      <span class="study-tag mt-2"><span class="k">Subject</span><span>{{ study.get_category_display }}</span></span>
+    {% endif %}
+
+    <p class="detail-text mt-3">{{ study.description|linebreaksbr }}</p>
+
+    <div class="detail-card">
+      <dl class="manage-facts">
+        <dt>Time</dt><dd>{{ study.time_commitment_minutes }} minutes</dd>
+        {% if spaces_left is not None %}<dt>Spaces left</dt><dd>{{ spaces_left }}</dd>{% endif %}
+        {% if study.start_date %}<dt>Starts</dt><dd>{{ study.start_date|date:"j M Y" }}</dd>{% endif %}
+        {% if study.end_date %}<dt>Ends</dt><dd>{{ study.end_date|date:"j M Y" }}</dd>{% endif %}
+        {% if study.application_deadline %}<dt>Apply by</dt><dd>{{ study.application_deadline|date:"j M Y" }}</dd>{% endif %}
+      </dl>
+
+      {% if application and application.status != 'withdrawn' %}
+        <p class="mb-1 small">You applied to this study.</p>
+        <p class="mb-3 small">Status: <span class="status-pill status-{{ application.status }}">{{ application.get_status_display }}</span></p>
+        <a href="{% url 'pages:my_applications' %}" class="btn btn-app btn-blue w-100">My applications</a>
+      {% elif not profile_complete %}
+        <p class="small">Complete your profile to apply.</p>
+        <a href="{% url 'accounts:profile' %}" class="btn btn-app btn-blue w-100">Go to my profile</a>
+      {% elif not taking_applications %}
+        <p class="mb-0 small">This study is not taking applications.</p>
+      {% elif not eligible %}
+        <p class="mb-0 small">You do not meet the requirements for this study.</p>
+      {% elif full %}
+        <p class="mb-0 small">This study is full.</p>
+      {% else %}
+        <form method="post" action="{% url 'pages:study_apply' study.pk %}">
+          {% csrf_token %}
+          {% if study.consent_text %}
+            <div class="mb-3 small">
+              <input type="checkbox" name="consent" id="consent">
+              <label for="consent">I have read the consent information and I agree to take part.</label>
+            </div>
           {% endif %}
-        </div>
-      </div>
+          <button type="submit" class="btn btn-app btn-blue w-100">Apply</button>
+        </form>
+      {% endif %}
     </div>
+
+    <h3 class="detail-heading">Who can take part</h3>
+    <dl class="manage-facts">
+      <dt>Age</dt>
+      <dd>{% if study.allowed_age_bands %}{{ study.allowed_age_bands|join:", " }}{% else %}Anyone{% endif %}</dd>
+      <dt>Education</dt>
+      <dd>{% if study.allowed_education_levels %}{{ study.allowed_education_levels|join:", " }}{% else %}Anyone{% endif %}</dd>
+      <dt>Health</dt>
+      <dd>{% if study.allowed_health_conditions %}{{ study.allowed_health_conditions|join:", " }}{% else %}Anyone{% endif %}</dd>
+    </dl>
+
+    {% if study.sessions.all %}
+      <h3 class="detail-heading">Sessions</h3>
+      <ul class="detail-list">
+        {% for session in study.sessions.all %}
+          <li>{{ session.starts_at|date:"D j M Y, H:i" }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% if study.consent_text %}
+      <h3 class="detail-heading">Consent information</h3>
+      <div class="consent-box">{{ study.consent_text|linebreaks }}</div>
+    {% endif %}
+
+    <div class="mb-5"></div>
   </div>
+</div>
 {% endblock %}

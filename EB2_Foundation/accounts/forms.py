@@ -59,11 +59,22 @@ class LoginForm(StyleFieldsMixin, AuthenticationForm):
         return cleaned
 
 
-# the three password forms below only add the Bootstrap classes
+# Password reset request: the designer's page has a Confirm Email box, so the two
+# emails have to match before we send anything.
 class ResetRequestForm(StyleFieldsMixin, PasswordResetForm):
+    confirm_email = forms.EmailField(label="Confirm email")
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._style_fields()
+
+    def clean(self):
+        cleaned = super().clean()
+        email = cleaned.get("email")
+        confirm = cleaned.get("confirm_email")
+        if email and confirm and email.strip().lower() != confirm.strip().lower():
+            self.add_error("confirm_email", "The two email addresses don't match.")
+        return cleaned
 
 
 class NewPasswordForm(StyleFieldsMixin, SetPasswordForm):
@@ -131,7 +142,8 @@ class RegisterForm(StyleFieldsMixin, UserCreationForm):
 
 
 # Profile form: a yes or no on health needs the consent box ticked, and we save when
-# it was ticked. Prefer not to say needs no consent.
+# it was ticked. Prefer not to say needs no consent. Course, year, modules and skills
+# are optional, so they never stop a profile counting as complete.
 class ProfileForm(StyleFieldsMixin, forms.ModelForm):
     sensitive_consent = forms.BooleanField(
         required=False,
@@ -140,13 +152,28 @@ class ProfileForm(StyleFieldsMixin, forms.ModelForm):
 
     class Meta:
         model = ParticipantProfile
-        fields = ("age_band", "education_level", "health_condition", "sensitive_consent")
+        fields = (
+            "age_band",
+            "education_level",
+            "health_condition",
+            "course",
+            "year",
+            "modules",
+            "skills",
+            "sensitive_consent",
+        )
+        widgets = {
+            "modules": forms.Textarea(attrs={"rows": 3, "placeholder": "One module per line"}),
+            "skills": forms.Textarea(attrs={"rows": 3, "placeholder": "One skill per line"}),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._style_fields()
         for name in ("age_band", "education_level", "health_condition"):
             self.fields[name].required = True
+        for name in ("course", "year", "modules", "skills"):
+            self.fields[name].required = False
 
     def clean(self):
         cleaned = super().clean()

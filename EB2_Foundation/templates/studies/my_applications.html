@@ -1,34 +1,49 @@
 {% extends "base.html" %}
 {% block title %}My applications{% endblock %}
-{% block content %}
-  <h1 class="h3 mb-4">My applications</h1>
+{% block body_class %}auth-page{% endblock %}
+{% block nav %}{% endblock %}
 
-  <div class="table-responsive">
-    <table class="table align-middle">
-      <thead>
-        <tr><th>Study</th><th>Applied</th><th>Status</th><th></th></tr>
-      </thead>
-      <tbody>
-        {% for application in applications %}
-          <tr>
-            <td>
-              <a href="{% url 'pages:study_detail' application.study.pk %}">{{ application.study.title }}</a>
-            </td>
-            <td>{{ application.applied_at|date:"j M Y" }}</td>
-            <td><span class="badge text-bg-secondary">{{ application.get_status_display }}</span></td>
-            <td>
-              {% if application.status == 'pending' or application.status == 'accepted' %}
-                <form method="post" action="{% url 'pages:application_withdraw' application.pk %}">
-                  {% csrf_token %}
-                  <button type="submit" class="btn btn-outline-danger btn-sm">Withdraw</button>
-                </form>
-              {% endif %}
-            </td>
-          </tr>
-        {% empty %}
-          <tr><td colspan="4">You haven't applied to any studies yet.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+{% block main %}
+<div class="app-shell">
+  {% include "_member_header.html" %}
+
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} m-3" role="alert">{{ message }}</div>
+  {% endfor %}
+
+  <h2 class="fs-4 px-4 mt-4 mb-0" style="color:#5f6f7a;">My applications</h2>
+
+  {% for application in applications %}
+    <div class="study-card">
+      <div class="study-card-head">
+        <h3 class="study-title">
+          <a href="{% url 'pages:study_detail' application.study.pk %}" class="study-title-link">{{ application.study.title }}</a>
+        </h3>
+        <span class="status-pill status-{{ application.status }}">{{ application.get_status_display }}</span>
+      </div>
+
+      <dl class="study-meta mt-2">
+        <dt>Applied</dt><dd>{{ application.applied_at|date:"d/m/y" }}</dd>
+        {% if application.study.application_deadline %}
+          <dt>Deadline</dt><dd>{{ application.study.application_deadline|date:"d/m/y" }}</dd>
+        {% endif %}
+      </dl>
+
+      <div class="d-flex gap-3 mt-3">
+        <a href="{% url 'pages:study_detail' application.study.pk %}" class="btn btn-app btn-blue flex-fill text-center">View study</a>
+        {% if application.status == 'pending' or application.status == 'accepted' %}
+          <form method="post" action="{% url 'pages:application_withdraw' application.pk %}" class="flex-fill">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-app btn-withdraw w-100">Withdraw</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <p class="px-4 mt-4">You haven't applied to any studies yet.</p>
+    <div class="px-4 mb-4">
+      <a href="{% url 'pages:study_list' %}" class="btn btn-app btn-blue w-100">Browse studies</a>
+    </div>
+  {% endfor %}
+</div>
 {% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Research Recruitment App{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block nav %}{% endblock %}
+
+{% block main %}
+<div class="app-shell app-shell--wide">
+  <div class="hero hero--tall">
+    <h1>Research Recruitment App</h1>
+    <div class="d-flex gap-5 mt-4">
+      <a href="{% url 'accounts:login' %}" class="btn btn-app btn-orange">Login</a>
+      <a href="{% url 'accounts:register' %}" class="btn btn-app btn-blue">Sign up</a>
+    </div>
+    <svg class="hero-wave" viewBox="0 0 400 60" preserveAspectRatio="none">
+      <path d="M0,40 C100,0 220,70 400,30 L400,60 L0,60 Z" fill="#fff"/>
+    </svg>
+  </div>
+  <div class="text-center px-4 py-4" style="font-family: var(--font-heading), serif; font-weight:700;">
+    <p class="fs-4">Straight forward and powerful research recruitment app</p>
+    <p class="fs-4 mt-4" style="color: var(--orange);">Join as a participant or recruiter, today!</p>
+  </div>
+</div>
+{% endblock %}
+
+

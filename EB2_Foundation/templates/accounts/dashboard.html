@@ -1,29 +1,182 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
-{% block content %}
-  <h1 class="h3 mb-3">Dashboard</h1>
-  <p>You are logged in as {{ user.username }} ({{ user.get_role_display }}).</p>
+{% block body_class %}auth-page{% endblock %}
+{% block nav %}{% endblock %}
 
-  {% if user.role == 'participant' %}
-    {% if profile.is_complete %}
-      {% include "accounts/_profile_answers.html" %}
-      <a class="btn btn-outline-secondary" href="{% url 'accounts:profile' %}">Edit profile</a>
+{% block main %}
+<div class="app-shell">
+  {% include "_member_header.html" %}
+
+  <div class="px-4 mt-4">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}" role="alert">{{ message }}</div>
+    {% endfor %}
+
+    <h2 class="fs-4 mb-1" style="color:#5f6f7a;">Dashboard</h2>
+
+    {% if user.role == 'participant' %}
+      <p class="small text-muted">You are logged in as {{ user.username }} ({{ user.get_role_display }}).</p>
+      {% if profile.is_complete %}
+        {% include "accounts/_profile_answers.html" %}
+        <a class="btn btn-app btn-blue w-100 mt-3" href="{% url 'accounts:profile' %}">Edit profile</a>
+      {% else %}
+        <div class="alert alert-warning" role="alert">Your profile is not complete yet.</div>
+        <a class="btn btn-app btn-blue w-100" href="{% url 'accounts:profile' %}">Complete profile</a>
+      {% endif %}
+
+    {% elif user.is_researcher %}
+      {% if user.approved %}
+        {% with studies=user.studies.all %}
+        <div class="tab-switch mt-3">
+          <button type="button" data-tab="overview">Study Overview</button>
+          <button type="button" data-tab="manage">Manage Studies</button>
+        </div>
+
+        <!-- Study Overview -->
+        <div id="panel-overview">
+          {% if studies %}
+            <div class="outlined mt-4">
+              <label for="studySelect">Study</label>
+              <select id="studySelect">
+                {% for study in studies %}
+                  <option value="{{ study.pk }}"
+                    data-responses="{{ study.applications.count }}"
+                    data-start="{% if study.start_date %}{{ study.start_date|date:'d/m/Y' }}{% else %}-{% endif %}"
+                    data-end="{% if study.end_date %}{{ study.end_date|date:'d/m/Y' }}{% else %}-{% endif %}"
+                    data-reward="{{ study.reward|default:'-' }}">{{ study.title }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="stats">
+              <div class="stat"><b id="stResponses">-</b><span>Responses</span></div>
+              <div class="stat"><b class="nt">Not tracked</b><span>Completion Rate</span></div>
+              <div class="stat"><b class="nt">Not tracked</b><span>Average time</span></div>
+              <div class="stat"><b id="stStart">-</b><span>Study start date</span></div>
+              <div class="stat"><b id="stEnd">-</b><span>Study end date</span></div>
+              <div class="stat"><b id="stReward">-</b><span>Reward</span></div>
+            </div>
+
+            {% for study in studies %}
+              <div class="app-table-wrap" data-study="{{ study.pk }}" hidden>
+                <table class="app-table">
+                  <thead>
+                    <tr><th>Name</th><th>Overall Completion</th><th>Response Date</th><th>Data</th></tr>
+                  </thead>
+                  <tbody>
+                    {% for application in study.applications.all %}
+                      <tr>
+                        <td><a href="{% url 'pages:study_applicants' study.pk %}">{{ application.participant.username }}</a></td>
+                        <td class="nt">Not tracked</td>
+                        <td>{{ application.applied_at|date:"d/m/Y" }}</td>
+                        <td class="nt">Not tracked</td>
+                      </tr>
+                    {% empty %}
+                      <tr><td colspan="4" class="nt">No applications yet.</td></tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+                <a href="{% url 'pages:study_applicants' study.pk %}" class="manage-link d-inline-block mt-2">Accept or reject applicants</a>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p class="small text-muted mt-4">Create a study to see its overview here.</p>
+          {% endif %}
+        </div>
+
+        <!-- Manage Studies -->
+        <div id="panel-manage" hidden>
+          <p class="manage-heading mt-3">Current studies</p>
+
+          <a href="{% url 'pages:study_create' %}" class="manage-new">
+            <span>Create new study</span><span class="manage-plus">+</span>
+          </a>
+
+          {% for study in studies %}
+            <details class="manage-row">
+              <summary>
+                <span class="manage-title">{{ study.title }}</span>
+                <span class="manage-status">{{ study.get_status_display }}</span>
+              </summary>
+              <div class="manage-detail">
+                <dl class="manage-facts">
+                  <dt>Deadline</dt>
+                  <dd>{% if study.application_deadline %}{{ study.application_deadline|date:"j M Y" }}{% else %}-{% endif %}</dd>
+                  <dt>Applicants</dt>
+                  <dd>{{ study.applications.count }}</dd>
+                  {% if study.max_participants %}
+                    <dt>Places</dt>
+                    <dd>{{ study.max_participants }}</dd>
+                  {% endif %}
+                </dl>
+                <div class="d-flex gap-4">
+                  <a href="{% url 'pages:study_edit' study.pk %}" class="manage-link">Edit</a>
+                  <a href="{% url 'pages:study_applicants' study.pk %}" class="manage-link">Applicants</a>
+                  <span class="manage-delete" title="Delete coming soon">Delete</span>
+                </div>
+              </div>
+            </details>
+          {% empty %}
+            <p class="small text-muted mt-3">You haven't created any studies yet.</p>
+          {% endfor %}
+        </div>
+
+        <script>
+          (function () {
+            var tabs = document.querySelectorAll('.tab-switch button');
+            var panels = {
+              overview: document.getElementById('panel-overview'),
+              manage: document.getElementById('panel-manage')
+            };
+            function show(name) {
+              if (!panels[name]) { name = 'overview'; }
+              for (var key in panels) { panels[key].hidden = (key !== name); }
+              tabs.forEach(function (t) { t.classList.toggle('on', t.dataset.tab === name); });
+              history.replaceState(null, '', '#' + name);
+            }
+            tabs.forEach(function (t) {
+              t.addEventListener('click', function () { show(t.dataset.tab); });
+            });
+            show(location.hash.replace('#', '') || 'overview');
+
+            var select = document.getElementById('studySelect');
+            function fill() {
+              if (!select || !select.options.length) { return; }
+              var o = select.options[select.selectedIndex];
+              document.getElementById('stResponses').textContent = o.dataset.responses;
+              document.getElementById('stStart').textContent = o.dataset.start;
+              document.getElementById('stEnd').textContent = o.dataset.end;
+              document.getElementById('stReward').textContent = o.dataset.reward;
+              document.querySelectorAll('.app-table-wrap').forEach(function (w) {
+                w.hidden = (w.dataset.study !== select.value);
+              });
+            }
+            if (select) { select.addEventListener('change', fill); fill(); }
+          })();
+        </script>
+        {% endwith %}
+
+      {% elif user.rejected %}
+        <div class="alert alert-danger mt-3" role="alert">Your account was not approved.</div>
+      {% else %}
+        <div class="alert alert-warning mt-3" role="alert">Your account is waiting for admin approval.</div>
+      {% endif %}
+
     {% else %}
-      <div class="alert alert-warning" role="alert">Your profile is not complete yet.</div>
-      <a class="btn btn-primary" href="{% url 'accounts:profile' %}">Complete profile</a>
-    {% endif %}
-    <a class="btn btn-link text-danger" href="{% url 'accounts:delete_account' %}">Delete my account</a>
-
-  {% elif user.is_researcher %}
-    {% if user.approved %}
-      <p>Your account is approved.</p>
-    {% elif user.rejected %}
-      <div class="alert alert-danger" role="alert">Your account was not approved.</div>
-    {% else %}
-      <div class="alert alert-warning" role="alert">Your account is waiting for admin approval.</div>
+      <a class="btn btn-app btn-blue w-100" href="{% url 'admin:index' %}">Open the admin site</a>
     {% endif %}
 
-  {% else %}
-    <a class="btn btn-primary" href="{% url 'admin:index' %}">Open the admin site</a>
-  {% endif %}
+    <hr class="my-4">
+    <div class="d-flex flex-column gap-2 mb-4">
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'accounts:password_change' %}">Change password</a>
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Log out</button>
+      </form>
+      {% if user.role == 'participant' %}
+        <a class="btn btn-link btn-sm text-danger" href="{% url 'accounts:delete_account' %}">Delete my account</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
 {% endblock %}

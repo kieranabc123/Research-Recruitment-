@@ -1,33 +1,148 @@
 {% extends "base.html" %}
 {% block title %}My studies{% endblock %}
-{% block content %}
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0">My studies</h1>
-    <a href="{% url 'pages:study_create' %}" class="btn btn-primary">New study</a>
-  </div>
+{% block body_class %}auth-page{% endblock %}
+{% block nav %}{% endblock %}
 
-  <div class="table-responsive">
-    <table class="table align-middle">
-      <thead>
-        <tr><th>Title</th><th>Status</th><th>Deadline</th><th>Applicants</th><th>Accepted</th><th></th></tr>
-      </thead>
-      <tbody>
+{% block main %}
+<div class="app-shell">
+  {% include "_member_header.html" %}
+
+  <div class="px-4 mt-4">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}" role="alert">{{ message }}</div>
+    {% endfor %}
+
+    <h2 class="fs-4 mb-3" style="color:#5f6f7a;">Dashboard</h2>
+
+    <div class="tab-switch">
+      <button type="button" data-tab="overview">Study Overview</button>
+      <button type="button" data-tab="manage">Manage Studies</button>
+    </div>
+
+    <!-- Study Overview -->
+    <div id="panel-overview">
+      {% if studies %}
+        <div class="outlined mt-4">
+          <label for="studySelect">Study</label>
+          <select id="studySelect">
+            {% for study in studies %}
+              <option value="{{ study.pk }}"
+                data-responses="{{ study.applicant_count }}"
+                data-start="{% if study.start_date %}{{ study.start_date|date:'d/m/Y' }}{% else %}-{% endif %}"
+                data-end="{% if study.end_date %}{{ study.end_date|date:'d/m/Y' }}{% else %}-{% endif %}"
+                data-reward="{{ study.reward|default:'-' }}">{{ study.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><b id="stResponses">-</b><span>Responses</span></div>
+          <div class="stat"><b class="nt">Not tracked</b><span>Completion Rate</span></div>
+          <div class="stat"><b class="nt">Not tracked</b><span>Average time</span></div>
+          <div class="stat"><b id="stStart">-</b><span>Study start date</span></div>
+          <div class="stat"><b id="stEnd">-</b><span>Study end date</span></div>
+          <div class="stat"><b id="stReward">-</b><span>Reward</span></div>
+        </div>
+
         {% for study in studies %}
-          <tr>
-            <td>{{ study.title }}</td>
-            <td><span class="badge text-bg-secondary">{{ study.get_status_display }}</span></td>
-            <td>{% if study.application_deadline %}{{ study.application_deadline|date:"j M Y" }}{% else %}-{% endif %}</td>
-            <td>{{ study.applicant_count }}</td>
-            <td>{{ study.accepted_count }}{% if study.max_participants %} of {{ study.max_participants }}{% endif %}</td>
-            <td>
-              <a href="{% url 'pages:study_edit' study.pk %}" class="btn btn-outline-secondary btn-sm">Edit</a>
-              <a href="{% url 'pages:study_applicants' study.pk %}" class="btn btn-outline-primary btn-sm">Applicants</a>
-            </td>
-          </tr>
-        {% empty %}
-          <tr><td colspan="6">You haven't created any studies yet.</td></tr>
+          <div class="app-table-wrap" data-study="{{ study.pk }}" hidden>
+            <table class="app-table">
+              <thead>
+                <tr><th>Name</th><th>Overall Completion</th><th>Response Date</th><th>Data</th></tr>
+              </thead>
+              <tbody>
+                {% for application in study.applications.all %}
+                  <tr>
+                    <td><a href="{% url 'pages:study_applicants' study.pk %}">{{ application.participant.username }}</a></td>
+                    <td class="nt">Not tracked</td>
+                    <td>{{ application.applied_at|date:"d/m/Y" }}</td>
+                    <td class="nt">Not tracked</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="4" class="nt">No applications yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            <a href="{% url 'pages:study_applicants' study.pk %}" class="manage-link d-inline-block mt-2">Accept or reject applicants</a>
+          </div>
         {% endfor %}
-      </tbody>
-    </table>
+      {% else %}
+        <p class="small text-muted mt-4">Create a study to see its overview here.</p>
+      {% endif %}
+    </div>
+
+    <!-- Manage Studies -->
+    <div id="panel-manage" hidden>
+      <p class="manage-heading mt-3">Current studies</p>
+
+      <a href="{% url 'pages:study_create' %}" class="manage-new">
+        <span>Create new study</span><span class="manage-plus">+</span>
+      </a>
+
+      {% for study in studies %}
+        <details class="manage-row">
+          <summary>
+            <span class="manage-title">{{ study.title }}</span>
+            <span class="manage-status">{{ study.get_status_display }}</span>
+          </summary>
+          <div class="manage-detail">
+            <dl class="manage-facts">
+              <dt>Deadline</dt>
+              <dd>{% if study.application_deadline %}{{ study.application_deadline|date:"j M Y" }}{% else %}-{% endif %}</dd>
+              <dt>Applicants</dt>
+              <dd>{{ study.applicant_count }}</dd>
+              <dt>Accepted</dt>
+              <dd>{{ study.accepted_count }}{% if study.max_participants %} of {{ study.max_participants }}{% endif %}</dd>
+            </dl>
+            <div class="d-flex gap-4">
+              <a href="{% url 'pages:study_edit' study.pk %}" class="manage-link">Edit</a>
+              <a href="{% url 'pages:study_applicants' study.pk %}" class="manage-link">Applicants</a>
+              <span class="manage-delete" title="Delete coming soon">Delete</span>
+            </div>
+          </div>
+        </details>
+      {% empty %}
+        <p class="small text-muted mt-3">You haven't created any studies yet.</p>
+      {% endfor %}
+    </div>
+
+    <div class="mb-5"></div>
   </div>
+</div>
+
+<script>
+  (function () {
+    var tabs = document.querySelectorAll('.tab-switch button');
+    var panels = {
+      overview: document.getElementById('panel-overview'),
+      manage: document.getElementById('panel-manage')
+    };
+
+    function show(name) {
+      if (!panels[name]) { name = 'overview'; }
+      for (var key in panels) { panels[key].hidden = (key !== name); }
+      tabs.forEach(function (t) { t.classList.toggle('on', t.dataset.tab === name); });
+      history.replaceState(null, '', '#' + name);
+    }
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () { show(t.dataset.tab); });
+    });
+    show(location.hash.replace('#', '') || 'overview');
+
+    var select = document.getElementById('studySelect');
+    function fill() {
+      if (!select || !select.options.length) { return; }
+      var o = select.options[select.selectedIndex];
+      document.getElementById('stResponses').textContent = o.dataset.responses;
+      document.getElementById('stStart').textContent = o.dataset.start;
+      document.getElementById('stEnd').textContent = o.dataset.end;
+      document.getElementById('stReward').textContent = o.dataset.reward;
+      document.querySelectorAll('.app-table-wrap').forEach(function (w) {
+        w.hidden = (w.dataset.study !== select.value);
+      });
+    }
+    if (select) { select.addEventListener('change', fill); fill(); }
+  })();
+</script>
 {% endblock %}
+
