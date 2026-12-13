@@ -1,7 +1,9 @@
 import re
+from contextlib import redirect_stdout
 from datetime import timedelta
 from io import StringIO
 
+from django.conf import settings
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth.models import AnonymousUser
 from django.core import mail
@@ -19,6 +21,7 @@ from .permissions import role_required
 from studies.models import Application, Study
 
 PASSWORD = "a-Good-pass-123"
+CONSOLE = "django.core.mail.backends.console.EmailBackend"
 
 REGISTER_DATA = {
     "username": "newperson",
@@ -122,6 +125,16 @@ class ApprovalTests(TestCase):
         self.assertEqual([m.to for m in mail.outbox], [["res@example.com"]])
         self.assertIn("rejected", mail.outbox[0].subject)
 
+    @override_settings(EMAIL_BACKEND=CONSOLE)
+    def test_approving_says_the_email_is_printed(self):
+        admin = User.objects.create_superuser("boss", "boss@example.com", PASSWORD)
+        researcher = User.objects.create_user("res", "res@example.com", PASSWORD, role="researcher")
+        self.client.force_login(admin)
+        data = {"action": "approve_researchers", "_selected_action": [researcher.pk]}
+        with redirect_stdout(StringIO()):
+            response = self.client.post(reverse("admin:accounts_user_changelist"), data, follow=True)
+        self.assertContains(response, "Demo mode")
+
     def test_approving_clears_a_rejection_and_emails_the_researcher(self):
         admin = User.objects.create_superuser("boss", "boss@example.com", PASSWORD)
         researcher = User.objects.create_user(
@@ -205,6 +218,49 @@ class PageTests(TestCase):
     def test_home_page_loads(self):
         self.assertEqual(self.client.get(reverse("home")).status_code, 200)
 
+    def test_home_page_has_login_and_sign_up(self):
+        html = self.client.get(reverse("home")).content.decode()
+        self.assertIn(reverse("accounts:login"), html)
+        self.assertIn(reverse("accounts:register"), html)
+
+    def test_home_page_sends_a_logged_in_person_to_the_dashboard(self):
+        self.client.force_login(User.objects.create_user("pat", "pat@example.com", PASSWORD))
+        self.assertIn(reverse("accounts:dashboard"), self.client.get(reverse("home")).content.decode())
+
+    def test_a_wrong_password_shows_a_red_alert(self):
+        User.objects.create_user("pat", "pat@example.com", PASSWORD)
+        response = self.client.post(reverse("accounts:login"), {"username": "pat", "password": "nope"})
+        self.assertContains(response, 'class="alert alert-danger"')
+
+    def test_pages_have_a_skip_link_and_a_main_area(self):
+        for name in ("home", "accounts:login", "terms"):
+            html = self.client.get(reverse(name)).content.decode()
+            self.assertIn('href="#main"', html)
+            self.assertIn('id="main"', html)
+
+    def test_buttons_say_log_in_and_sign_up(self):
+        home = self.client.get(reverse("home")).content.decode()
+        self.assertIn(">Log in</a>", home)
+        self.assertIn(">Sign up</a>", home)
+        login = self.client.get(reverse("accounts:login")).content.decode()
+        self.assertIn(">Log in</button>", login)
+        self.assertIn(">Sign up</a>", login)
+        self.assertNotIn(">Login<", home + login)
+
+    def test_profile_percent_complete(self):
+        profile = User.objects.create_user("pat", "pat@example.com", PASSWORD).profile
+        self.assertEqual(profile.percent_complete, 0)
+        profile.age_band = "18-24"
+        self.assertEqual(profile.percent_complete, 33)
+        profile.education_level = "undergraduate"
+        self.assertEqual(profile.percent_complete, 67)
+        profile.health_condition = "no"
+        self.assertEqual(profile.percent_complete, 100)
+
+    def test_profile_form_only_asks_for_the_bands(self):
+        fields = ["age_band", "education_level", "health_condition", "sensitive_consent"]
+        self.assertEqual(list(ProfileForm().fields), fields)
+
     def test_dashboard_needs_login(self):
         response = self.client.get(reverse("accounts:dashboard"))
         self.assertEqual(response.status_code, 302)
@@ -227,7 +283,10 @@ class PasswordTests(TestCase):
         self.user = User.objects.create_user("pat", "pat@example.com", PASSWORD)
 
     def test_reset_link_lets_you_choose_a_new_password(self):
-        self.client.post(reverse("accounts:password_reset"), {"email": "pat@example.com"})
+        self.client.post(
+            reverse("accounts:password_reset"),
+            {"email": "pat@example.com", "confirm_email": "pat@example.com"},
+        )
         self.assertEqual(len(mail.outbox), 1)
 
         link = re.search(r"http://testserver(\S+)", mail.outbox[0].body).group(1)
@@ -240,8 +299,27 @@ class PasswordTests(TestCase):
         self.assertTrue(self.client.login(username="pat", password=new_password))
 
     def test_unknown_email_sends_nothing_and_says_nothing(self):
-        response = self.client.post(reverse("accounts:password_reset"), {"email": "nobody@example.com"})
+        data = {"email": "nobody@example.com", "confirm_email": "nobody@example.com"}
+        response = self.client.post(reverse("accounts:password_reset"), data)
         self.assertRedirects(response, reverse("accounts:password_reset_done"))
+        self.assertEqual(len(mail.outbox), 0)
+
+    @override_settings(EMAIL_BACKEND=CONSOLE)
+    def test_reset_page_says_emails_are_printed_while_we_develop(self):
+        data = {"email": "pat@example.com", "confirm_email": "pat@example.com"}
+        with redirect_stdout(StringIO()):
+            response = self.client.post(reverse("accounts:password_reset"), data, follow=True)
+        self.assertContains(response, "Demo mode")
+
+    def test_reset_page_has_no_demo_notice_when_emails_are_really_sent(self):
+        data = {"email": "pat@example.com", "confirm_email": "pat@example.com"}
+        response = self.client.post(reverse("accounts:password_reset"), data, follow=True)
+        self.assertNotContains(response, "Demo mode")
+
+    def test_reset_needs_the_same_email_twice(self):
+        data = {"email": "pat@example.com", "confirm_email": "other@example.com"}
+        response = self.client.post(reverse("accounts:password_reset"), data)
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(len(mail.outbox), 0)
 
     def test_logged_in_user_can_change_their_password(self):
@@ -256,6 +334,13 @@ class PasswordTests(TestCase):
     def test_change_password_needs_login(self):
         response = self.client.get(reverse("accounts:password_change"))
         self.assertEqual(response.status_code, 302)
+
+    def test_change_password_page_asks_for_the_passwords(self):
+        self.client.force_login(self.user)
+        html = self.client.get(reverse("accounts:password_change")).content.decode()
+        for name in ("old_password", "new_password1", "new_password2"):
+            self.assertIn(f'name="{name}"', html)
+        self.assertNotIn("confirm_email", html)
 
 
 # The activity log
@@ -369,7 +454,7 @@ class RejectionDashboardTests(TestCase):
         self.assertIn("waiting for admin approval", self.dashboard_for())
 
     def test_approved_researcher_is_told(self):
-        self.assertIn("Your account is approved.", self.dashboard_for(approved=True))
+        self.assertIn("Status</span> Approved", self.dashboard_for(approved=True))
 
 
 # Too many wrong passwords
@@ -390,7 +475,22 @@ class LoginLimitTests(TestCase):
         self.wrong_password(5)
         response = self.client.post(self.url, {"username": "locky", "password": PASSWORD})
         self.assertEqual(response.status_code, 200)
-        self.assertIn("Too many failed log in attempts", response.content.decode())
+        self.assertIn("Too many failed login attempts", response.content.decode())
+
+    def test_each_wrong_password_says_how_many_tries_are_left(self):
+        for left in (4, 3, 2):
+            response = self.client.post(self.url, {"username": "locky", "password": "wrong-pass-1"})
+            self.assertContains(response, f"You have {left} attempts left")
+
+    def test_the_last_try_says_there_is_one_attempt_left_in_the_singular(self):
+        self.wrong_password(3)
+        response = self.client.post(self.url, {"username": "locky", "password": "wrong-pass-1"})
+        self.assertContains(response, "You have 1 attempt left")
+
+    def test_the_fifth_wrong_password_says_the_username_is_now_locked(self):
+        self.wrong_password(4)
+        response = self.client.post(self.url, {"username": "locky", "password": "wrong-pass-1"})
+        self.assertContains(response, "This username is now locked for 5 minutes.")
 
     def test_four_wrong_passwords_do_not_lock_the_account(self):
         self.wrong_password(4)
@@ -454,6 +554,10 @@ class DeleteAccountTests(TestCase):
         self.assertContains(response, "That password is not right.")
         self.assertTrue(User.objects.filter(username="goner").exists())
 
+    def test_the_deleted_message_shows_on_the_page_you_land_on(self):
+        response = self.client.post(self.url, {"password": PASSWORD}, follow=True)
+        self.assertContains(response, "have been deleted")
+
     def test_right_password_deletes_the_account_profile_and_applications(self):
         researcher = User.objects.create_user(
             "boss", "boss@example.com", PASSWORD, role="researcher", approved=True
@@ -494,3 +598,52 @@ class DeleteAccountTests(TestCase):
     def test_logged_out_goes_to_login(self):
         self.client.logout()
         self.assertEqual(self.client.get(self.url).status_code, 302)
+
+
+# The site has to work without internet, so nothing may load from another address
+class OfflineTests(TestCase):
+    EXTERNAL = re.compile(r"""(?:src|href)=["']https?://|url\(["']?https?://|@import\s+["']?https?://""")
+
+    def test_templates_and_static_files_only_use_local_addresses(self):
+        for folder in ("templates", "static/css", "static/js"):
+            for path in (settings.BASE_DIR / folder).rglob("*"):
+                if path.suffix in (".html", ".css", ".js"):
+                    self.assertIsNone(self.EXTERNAL.search(path.read_text()), path.name)
+
+    def test_the_fonts_are_kept_in_the_project(self):
+        for name in ("Outfit-latin.woff2", "PlayfairDisplay-latin.woff2"):
+            self.assertTrue((settings.BASE_DIR / "static" / "fonts" / name).exists(), name)
+
+
+# Text has to be easy to read: each pair needs a contrast of at least 4.5 to 1, the target in the front end spec
+class ColourTests(TestCase):
+    PAIRS = [
+        ("white", "blue-ui"),
+        ("ink", "orange"),
+        ("white", "red"),
+        ("white", "purple"),
+        ("link", "white"),
+        ("teal", "white"),
+        ("green", "white"),
+        ("red", "white"),
+        ("orange-text", "white"),
+        ("muted", "white"),
+        ("purple", "white"),
+        ("navy", "white"),
+        ("ink", "white"),
+    ]
+
+    @staticmethod
+    def brightness(colour):
+        values = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        red, green, blue = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in values]
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+    def test_text_and_background_colours_are_easy_to_read(self):
+        css = (settings.BASE_DIR / "static" / "css" / "style.css").read_text()
+        colours = dict(re.findall(r"--([\w-]+):\s*(#[0-9a-fA-F]{6})", css))
+        for text, background in self.PAIRS:
+            lighter, darker = sorted(
+                (self.brightness(colours[text]), self.brightness(colours[background])), reverse=True
+            )
+            self.assertGreaterEqual((lighter + 0.05) / (darker + 0.05), 4.5, f"{text} on {background}")

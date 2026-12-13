@@ -1,0 +1,86 @@
+<div data-start="{{ start_tab }}">
+  <div class="tab-row">
+    {% if studies %}
+      <div class="outlined" id="studyField">
+        <label for="studySelect">Study</label>
+        <select id="studySelect">
+          {% for study in studies %}<option value="{{ study.pk }}">{{ study.title }}</option>{% endfor %}
+        </select>
+      </div>
+    {% endif %}
+    <div class="tab-switch">
+      <button type="button" data-tab="overview">Study Overview</button>
+      <button type="button" data-tab="manage">Manage Studies</button>
+    </div>
+  </div>
+
+  <div id="panelOverview">
+    {% for study in studies %}
+      <div class="study-block" data-study="{{ study.pk }}" hidden>
+        <div class="stats">
+          <div class="stat"><b>{{ study.applicant_count }}</b><span>Applications</span></div>
+          <div class="stat"><b>{{ study.accepted_count }}</b><span>Accepted</span></div>
+          <div class="stat"><b>{% if study.spaces is None %}No limit{% else %}{{ study.spaces }}{% endif %}</b><span>Spaces left</span></div>
+          <div class="stat"><b>{{ study.start_date|date:"d/m/Y"|default:"-" }}</b><span>Study start date</span></div>
+          <div class="stat"><b>{{ study.end_date|date:"d/m/Y"|default:"-" }}</b><span>Study end date</span></div>
+          <div class="stat"><b>{{ study.reward|default:"-" }}</b><span>Reward</span></div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="app-table">
+            <thead><tr><th>Name</th><th>Status</th><th>Applied</th><th></th></tr></thead>
+            <tbody>
+              {% for application in study.applications.all %}
+                <tr>
+                  <td>{{ application.participant.username }}</td>
+                  <td><span class="status-pill status-{{ application.status }}">{{ application.get_status_display }}</span></td>
+                  <td>{{ application.applied_at|date:"d/m/Y" }}</td>
+                  <td><a href="{% url 'pages:study_applicants' study.pk %}">Review</a></td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4" class="empty">No applications yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-state mt-4">
+        <p>Create a study to see its overview here.</p>
+        <a href="{% url 'pages:study_create' %}" class="btn btn-app btn-blue">Create new study</a>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div id="panelManage" hidden>
+    <p class="manage-heading mt-4">Current studies</p>
+    <a href="{% url 'pages:study_create' %}" class="manage-new">
+      <span>Create new study</span><span class="manage-plus">+</span>
+    </a>
+
+    {% for study in studies %}
+      <details class="manage-row">
+        <summary>
+          <span class="manage-title">{{ study.title }}</span>
+          <span class="manage-status">{{ study.get_status_display }}</span>
+        </summary>
+        <div class="manage-detail">
+          <dl class="facts">
+            <dt>Deadline</dt>
+            <dd>{% if study.application_deadline %}{{ study.application_deadline|date:"j M Y" }}{% else %}-{% endif %}</dd>
+            <dt>Applicants</dt>
+            <dd>{{ study.applicant_count }}</dd>
+            <dt>Accepted</dt>
+            <dd>{{ study.accepted_count }}{% if study.max_participants %} of {{ study.max_participants }}{% endif %}</dd>
+          </dl>
+          <div class="manage-links">
+            <a href="{% url 'pages:study_edit' study.pk %}">Edit</a>
+            <a href="{% url 'pages:study_applicants' study.pk %}">Applicants</a>
+          </div>
+        </div>
+      </details>
+    {% empty %}
+      <p class="small text-muted mt-3">You haven't created any studies yet.</p>
+    {% endfor %}
+  </div>
+</div>

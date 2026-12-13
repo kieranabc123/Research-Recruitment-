@@ -47,20 +47,28 @@ class LoginForm(StyleFieldsMixin, AuthenticationForm):
         if cache.get(key, 0) >= settings.MAX_FAILED_LOGINS:
             logger.warning("login blocked after too many failed attempts: %r", self.data.get("username", ""))
             raise forms.ValidationError(
-                f"Too many failed log in attempts. Try again in {settings.LOCKOUT_MINUTES} minutes.",
+                f"Too many failed login attempts. Try again in {settings.LOCKOUT_MINUTES} minutes.",
                 code="locked_out",
             )
         try:
             cleaned = super().clean()
-        except forms.ValidationError:
-            cache.set(key, cache.get(key, 0) + 1, settings.LOCKOUT_MINUTES * 60)
-            raise
+        except forms.ValidationError as error:
+            failed = cache.get(key, 0) + 1
+            cache.set(key, failed, settings.LOCKOUT_MINUTES * 60)
+            raise forms.ValidationError([error, self._warning(settings.MAX_FAILED_LOGINS - failed)])
         cache.delete(key)
         return cleaned
 
+    # tells the person how many tries are left, so the lock does not come as a surprise
+    def _warning(self, attempts_left):
+        minutes = settings.LOCKOUT_MINUTES
+        if attempts_left <= 0:
+            return f"This username is now locked for {minutes} minutes."
+        word = "attempt" if attempts_left == 1 else "attempts"
+        return f"You have {attempts_left} {word} left before this username is locked for {minutes} minutes."
 
-# Password reset request: the designer's page has a Confirm Email box, so the two
-# emails have to match before we send anything.
+
+# Forgot password: the email is typed twice, and the two have to match before anything is sent
 class ResetRequestForm(StyleFieldsMixin, PasswordResetForm):
     confirm_email = forms.EmailField(label="Confirm email")
 
@@ -77,6 +85,7 @@ class ResetRequestForm(StyleFieldsMixin, PasswordResetForm):
         return cleaned
 
 
+# the two password forms below only add the Bootstrap classes
 class NewPasswordForm(StyleFieldsMixin, SetPasswordForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -142,8 +151,7 @@ class RegisterForm(StyleFieldsMixin, UserCreationForm):
 
 
 # Profile form: a yes or no on health needs the consent box ticked, and we save when
-# it was ticked. Prefer not to say needs no consent. Course, year, modules and skills
-# are optional, so they never stop a profile counting as complete.
+# it was ticked. Prefer not to say needs no consent.
 class ProfileForm(StyleFieldsMixin, forms.ModelForm):
     sensitive_consent = forms.BooleanField(
         required=False,
@@ -152,28 +160,13 @@ class ProfileForm(StyleFieldsMixin, forms.ModelForm):
 
     class Meta:
         model = ParticipantProfile
-        fields = (
-            "age_band",
-            "education_level",
-            "health_condition",
-            "course",
-            "year",
-            "modules",
-            "skills",
-            "sensitive_consent",
-        )
-        widgets = {
-            "modules": forms.Textarea(attrs={"rows": 3, "placeholder": "One module per line"}),
-            "skills": forms.Textarea(attrs={"rows": 3, "placeholder": "One skill per line"}),
-        }
+        fields = ("age_band", "education_level", "health_condition", "sensitive_consent")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._style_fields()
         for name in ("age_band", "education_level", "health_condition"):
             self.fields[name].required = True
-        for name in ("course", "year", "modules", "skills"):
-            self.fields[name].required = False
 
     def clean(self):
         cleaned = super().clean()

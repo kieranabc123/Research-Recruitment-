@@ -1,7 +1,8 @@
-{% extends "base.html" %}
-{% block title %}Not allowed{% endblock %}
+{% extends "auth_base.html" %}
+{% block title %}Not Allowed{% endblock %}
+
 {% block content %}
-  <h1 class="h3">You can't open this page</h1>
-  <p>Your type of account can't open this page. Researchers also need an admin to approve their account before they can post studies.</p>
-  <a class="btn btn-primary" href="{% url 'home' %}">Back to the home page</a>
+<h2 class="auth-title">You Can't Open This Page</h2>
+<p class="text-center small">Your type of account can't open this page. Researchers also need an admin to approve their account before they can post studies.</p>
+<a href="{% url 'home' %}" class="btn btn-app btn-blue w-100 mt-4 mb-4">Back to the home page</a>
 {% endblock %}

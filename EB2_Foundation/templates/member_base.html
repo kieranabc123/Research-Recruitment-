@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="app-shell app-shell--member">
+  {% include "_member_header.html" %}
+  <div class="page-bar">
+    <h2 class="page-title">{% block page_title %}{% endblock %}</h2>
+    {% include "_shortcuts.html" %}
+  </div>
+  <main class="page-content" id="main">
+    {% include "_messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <dialog class="confirm-box" id="confirmBox" aria-labelledby="confirmText">
+    <p id="confirmText"></p>
+    <div class="confirm-buttons">
+      <button type="button" class="btn btn-app btn-grey" id="confirmNo">Go back</button>
+      <button type="button" class="btn btn-app btn-red" id="confirmYes">Yes</button>
+    </div>
+  </dialog>
+</div>
+{% endblock %}

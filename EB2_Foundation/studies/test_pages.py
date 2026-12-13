@@ -1,7 +1,9 @@
+from contextlib import redirect_stdout
 from datetime import date, timedelta
+from io import StringIO
 
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import User
@@ -90,11 +92,25 @@ class ParticipantPageTests(TestCase):
         study = make_study(self.researcher, max_participants=3)
         Application.objects.create(participant=make_participant("other"), study=study, status="accepted")
         html = self.client.get(page("study_detail", study.pk)).content.decode()
-        self.assertIn("Spaces left:</strong> 2", html)
+        self.assertIn("<dt>Spaces left</dt><dd>2</dd>", html)
 
     def test_no_spaces_line_without_a_limit(self):
         study = make_study(self.researcher)
         self.assertNotIn("Spaces left", self.client.get(page("study_detail", study.pk)).content.decode())
+
+    def test_dashboard_shows_the_three_numbers(self):
+        study = make_study(self.researcher)
+        make_study(self.researcher, title="Over 65s only", allowed_age_bands=["65+"])
+        Application.objects.create(participant=self.participant, study=study)
+        html = self.client.get(reverse("accounts:dashboard")).content.decode()
+        self.assertIn("<b>1</b><span>Pending</span>", html)
+        self.assertIn("<b>0</b><span>Accepted</span>", html)
+        self.assertIn("<b>1</b><span>Open for you</span>", html)
+
+    def test_withdraw_asks_first(self):
+        Application.objects.create(participant=self.participant, study=make_study(self.researcher))
+        html = self.client.get(page("my_applications")).content.decode()
+        self.assertIn('data-confirm="Withdraw your application', html)
 
     def test_researcher_pages_are_closed(self):
         for name in ("researcher_studies", "study_create"):
@@ -134,6 +150,44 @@ class ResearcherPageTests(TestCase):
         self.application.refresh_from_db()
         self.assertEqual(self.application.status, "pending")
 
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.console.EmailBackend")
+    def test_deciding_says_the_email_is_printed(self):
+        with redirect_stdout(StringIO()):
+            response = self.client.post(
+                page("application_decide", self.application.pk), {"decision": "accept"}, follow=True
+            )
+        self.assertContains(response, "Demo mode")
+
+    def test_deciding_has_no_demo_notice_when_emails_are_really_sent(self):
+        response = self.client.post(
+            page("application_decide", self.application.pk), {"decision": "accept"}, follow=True
+        )
+        self.assertNotContains(response, "Demo mode")
+
+    def test_study_form_refuses_zero_minutes_and_zero_places(self):
+        data = {
+            "title": "Odd",
+            "description": "x",
+            "time_commitment_minutes": 0,
+            "max_participants": 0,
+            "status": "open",
+        }
+        response = self.client.post(page("study_create"), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Study.objects.filter(title="Odd").exists())
+
+    def test_study_form_refuses_an_end_date_before_the_start_date(self):
+        data = {"title": "Odd", "description": "x", "time_commitment_minutes": 5, "status": "open"}
+        data.update({"start_date": "2027-03-10", "end_date": "2027-03-01"})
+        self.client.post(page("study_create"), data)
+        self.assertFalse(Study.objects.filter(title="Odd").exists())
+
+    def test_study_form_refuses_a_deadline_after_the_end_date(self):
+        data = {"title": "Odd", "description": "x", "time_commitment_minutes": 5, "status": "open"}
+        data.update({"end_date": "2027-03-01", "application_deadline": "2027-03-05"})
+        self.client.post(page("study_create"), data)
+        self.assertFalse(Study.objects.filter(title="Odd").exists())
+
     def test_create_study(self):
         data = {
             "title": "New study",
@@ -165,6 +219,29 @@ class ResearcherPageTests(TestCase):
         self.application.save()
         html = self.client.get(page("researcher_studies")).content.decode()
         self.assertIn("1 of 2", html)
+
+    def test_dashboard_shows_the_numbers_for_each_study(self):
+        self.study.max_participants = 3
+        self.study.save()
+        self.application.status = "accepted"
+        self.application.save()
+        html = self.client.get(reverse("accounts:dashboard")).content.decode()
+        self.assertIn("<b>1</b><span>Accepted</span>", html)
+        self.assertIn("<b>2</b><span>Spaces left</span>", html)
+
+    def test_reject_asks_first(self):
+        html = self.client.get(page("study_applicants", self.study.pk)).content.decode()
+        self.assertIn('data-confirm="Reject', html)
+
+    def test_applicants_page_has_accept_and_reject(self):
+        html = self.client.get(page("study_applicants", self.study.pk)).content.decode()
+        self.assertIn('value="accept"', html)
+        self.assertIn('value="reject"', html)
+
+    def test_study_form_has_the_three_band_lists(self):
+        html = self.client.get(page("study_create")).content.decode()
+        for label in ("Age bands", "Education levels", "Health answers"):
+            self.assertIn(label, html)
 
     def test_export_has_the_accepted_participants_only(self):
         self.application.status = "accepted"

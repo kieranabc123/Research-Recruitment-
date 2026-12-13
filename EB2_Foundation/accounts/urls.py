@@ -24,7 +24,7 @@ urlpatterns = [
     # forgot password: ask for a link, get it by email, choose a new password
     path(
         "password-reset/",
-        auth_views.PasswordResetView.as_view(
+        views.ResetRequestView.as_view(
             form_class=ResetRequestForm,
             template_name="registration/password_reset_form.html",
             email_template_name="registration/password_reset_email.html",

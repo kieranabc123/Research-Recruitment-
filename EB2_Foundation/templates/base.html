@@ -3,70 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Study matching{% endblock %}</title>
+  <title>{% block title %}Research Recruitment App{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
   <link href="{% static 'bootstrap/bootstrap.min.css' %}" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Outfit&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
   <link href="{% static 'css/style.css' %}" rel="stylesheet">
 </head>
-<body class="d-flex flex-column min-vh-100 {% block body_class %}{% endblock %}">
-  {% block nav %}
-  <nav class="navbar navbar-expand-md bg-body-tertiary border-bottom">
-    <div class="container">
-      <a class="navbar-brand" href="{% url 'home' %}">Study matching</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-              aria-controls="mainNav" aria-expanded="false" aria-label="Show or hide the menu">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="mainNav">
-        <ul class="navbar-nav me-auto">
-          {% if user.is_authenticated %}
-            <li class="nav-item"><a class="nav-link" href="{% url 'accounts:dashboard' %}">Dashboard</a></li>
-            {% if user.role == 'participant' %}
-              <li class="nav-item"><a class="nav-link" href="{% url 'pages:study_list' %}">Studies</a></li>
-              <li class="nav-item"><a class="nav-link" href="{% url 'pages:my_applications' %}">My applications</a></li>
-              <li class="nav-item"><a class="nav-link" href="{% url 'accounts:profile' %}">My profile</a></li>
-            {% endif %}
-            {% if user.role == 'researcher' and user.approved %}
-              <li class="nav-item"><a class="nav-link" href="{% url 'pages:researcher_studies' %}">My studies</a></li>
-            {% endif %}
-            {% if user.role == 'admin' %}
-              <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Admin site</a></li>
-            {% endif %}
-          {% endif %}
-        </ul>
-        <ul class="navbar-nav">
-          {% if user.is_authenticated %}
-            <li class="nav-item"><a class="nav-link" href="{% url 'accounts:password_change' %}">Change password</a></li>
-            <li class="nav-item d-flex align-items-center me-md-3">
-              <span class="navbar-text">{{ user.username }} ({{ user.get_role_display }})</span>
-            </li>
-            <li class="nav-item">
-              <form method="post" action="{% url 'accounts:logout' %}">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-outline-secondary btn-sm mt-2 mt-md-0">Log out</button>
-              </form>
-            </li>
-          {% else %}
-            <li class="nav-item"><a class="nav-link" href="{% url 'accounts:login' %}">Log in</a></li>
-            <li class="nav-item"><a class="nav-link" href="{% url 'accounts:register' %}">Register</a></li>
-          {% endif %}
-        </ul>
-      </div>
-    </div>
-  </nav>
-  {% endblock %}
-
-  {% block main %}
-  <main class="container py-4 flex-grow-1">
-    {% if messages %}
-      {% for message in messages %}
-        <div class="alert alert-{{ message.tags }}" role="alert">{{ message }}</div>
-      {% endfor %}
-    {% endif %}
-    {% block content %}{% endblock %}
-  </main>
-  {% endblock %}
-
-  <script src="{% static 'bootstrap/bootstrap.bundle.min.js' %}"></script>
+<body>
+  <a class="skip-link" href="#main">Skip to the main content</a>
+  {% block body %}{% endblock %}
+  <script src="{% static 'js/app.js' %}"></script>
 </body>
 </html>

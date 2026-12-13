@@ -2,11 +2,15 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth import login, logout
+from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
+from studies.applications import participant_numbers, researcher_studies_with_counts
+
 from .forms import DeleteAccountForm, ProfileForm, RegisterForm
+from .notices import note_if_emails_are_printed
 from .permissions import role_required
 
 logger = logging.getLogger("accounts")
@@ -27,11 +31,23 @@ def register(request):
     return render(request, "accounts/register.html", {"form": form})
 
 
-# Dashboard: participants see their profile and researchers see if they are approved
+# Forgot password: Django's page, plus the notice that emails are only printed while we develop
+class ResetRequestView(auth_views.PasswordResetView):
+    def form_valid(self, form):
+        note_if_emails_are_printed(self.request)
+        return super().form_valid(form)
+
+
+# Dashboard: participants see their profile, approved researchers see their studies and the rest see their approval
 @login_required
 def dashboard(request):
-    profile = request.user.profile if request.user.role == "participant" else None
-    return render(request, "accounts/dashboard.html", {"profile": profile})
+    context = {}
+    if request.user.role == "participant":
+        context["profile"] = request.user.profile
+        context.update(participant_numbers(request.user))
+    elif request.user.is_researcher and request.user.approved:
+        context["studies"] = researcher_studies_with_counts(request.user)
+    return render(request, "accounts/dashboard.html", context)
 
 
 # Edit profile (participants only): once every PROFILE_EDIT_COOLDOWN_MINUTES, until then

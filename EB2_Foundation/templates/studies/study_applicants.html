@@ -1,37 +1,37 @@
-{% extends "base.html" %}
+{% extends "member_base.html" %}
 {% block title %}Applicants{% endblock %}
-{% block content %}
-  <a href="{% url 'pages:researcher_studies' %}" class="btn btn-link ps-0 mb-3">&larr; Back to my studies</a>
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0">Applicants: {{ study.title }}</h1>
-    <a href="{% url 'pages:study_export' study.pk %}" class="btn btn-outline-secondary btn-sm">Export accepted (CSV)</a>
-  </div>
+{% block page_title %}Applicants{% endblock %}
 
-  <div class="table-responsive">
-    <table class="table align-middle">
-      <thead>
-        <tr><th>Participant</th><th>Applied</th><th>Status</th><th></th></tr>
-      </thead>
-      <tbody>
-        {% for application in applications %}
-          <tr>
-            <td>{{ application.participant.username }}</td>
-            <td>{{ application.applied_at|date:"j M Y" }}</td>
-            <td><span class="badge text-bg-secondary">{{ application.get_status_display }}</span></td>
-            <td>
-              {% if application.status == 'pending' %}
-                <form method="post" action="{% url 'pages:application_decide' application.pk %}" class="d-flex gap-2">
-                  {% csrf_token %}
-                  <button type="submit" name="decision" value="accept" class="btn btn-success btn-sm">Accept</button>
-                  <button type="submit" name="decision" value="reject" class="btn btn-outline-danger btn-sm">Reject</button>
-                </form>
-              {% endif %}
-            </td>
-          </tr>
-        {% empty %}
-          <tr><td colspan="4">No applicants yet.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+{% block content %}
+<a href="{% url 'pages:researcher_studies' %}" class="back-link">&larr; Back to my studies</a>
+
+<div class="page-actions justify-content-between">
+  <h3 class="study-title">{{ study.title }}</h3>
+  <a href="{% url 'pages:study_export' study.pk %}" class="btn btn-app btn-grey">Export accepted (CSV)</a>
+</div>
+
+<div class="study-grid">
+  {% for application in applications %}
+    <div class="study-card">
+      <div class="study-card-head">
+        <h3 class="study-title">{{ application.participant.username }}</h3>
+        <span class="status-pill status-{{ application.status }}">{{ application.get_status_display }}</span>
+      </div>
+      <dl class="study-meta mt-2">
+        <dt class="i-calendar">Applied</dt><dd>{{ application.applied_at|date:"j M Y" }}</dd>
+      </dl>
+      {% if application.status == 'pending' %}
+        <form method="post" action="{% url 'pages:application_decide' application.pk %}" class="study-buttons">
+          {% csrf_token %}
+          <button type="submit" name="decision" value="accept" class="btn btn-app btn-blue flex-fill">Accept</button>
+          <button type="submit" name="decision" value="reject" class="btn btn-app btn-withdraw flex-fill" data-confirm="Reject {{ application.participant.username }}? They will be emailed." data-confirm-yes="Yes, reject">Reject</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+
+{% if not applications %}
+  <div class="empty-state"><p class="mb-0">No applicants yet.</p></div>
+{% endif %}
 {% endblock %}

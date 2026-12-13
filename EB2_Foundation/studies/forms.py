@@ -49,7 +49,32 @@ class StudyForm(forms.ModelForm):
             "allowed_health_conditions",
         ]
         widgets = {
+            "time_commitment_minutes": forms.NumberInput(attrs={"min": 1}),
+            "max_participants": forms.NumberInput(attrs={"min": 1}),
             "start_date": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
             "end_date": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
             "application_deadline": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
         }
+
+    def clean_time_commitment_minutes(self):
+        minutes = self.cleaned_data["time_commitment_minutes"]
+        if minutes is not None and minutes < 1:
+            raise forms.ValidationError("Enter at least 1 minute.")
+        return minutes
+
+    def clean_max_participants(self):
+        places = self.cleaned_data.get("max_participants")
+        if places is not None and places < 1:
+            raise forms.ValidationError("Enter at least 1 place, or leave it empty for no limit.")
+        return places
+
+    def clean(self):
+        cleaned = super().clean()
+        start, end, deadline = (
+            cleaned.get(name) for name in ("start_date", "end_date", "application_deadline")
+        )
+        if start and end and end < start:
+            self.add_error("end_date", "The end date can't be before the start date.")
+        if end and deadline and deadline > end:
+            self.add_error("application_deadline", "The deadline can't be after the end date.")
+        return cleaned

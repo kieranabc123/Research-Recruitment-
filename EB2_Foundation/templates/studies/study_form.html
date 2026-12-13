@@ -1,17 +1,33 @@
-{% extends "base.html" %}
+{% extends "member_base.html" %}
 {% block title %}{{ title }}{% endblock %}
-{% block content %}
-  <a href="{% url 'pages:researcher_studies' %}" class="btn btn-link ps-0 mb-3">&larr; Back to my studies</a>
+{% block page_title %}{{ title }}{% endblock %}
 
-  <div class="row">
-    <div class="col-12 col-lg-8">
-      <h1 class="h3 mb-3">{{ title }}</h1>
-      <form method="post" novalidate>
-        {% csrf_token %}
-        {% include "_form_fields.html" %}
-        <button type="submit" class="btn btn-primary">Save study</button>
-        <a href="{% url 'pages:researcher_studies' %}" class="btn btn-outline-secondary">Cancel</a>
-      </form>
-    </div>
+{% block content %}
+<a href="{% url 'pages:researcher_studies' %}" class="back-link">&larr; Back to my studies</a>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% include "_form_errors.html" %}
+  <div class="form-grid">
+    {% for field in form %}
+      {% if field.widget_type == 'checkboxselectmultiple' %}
+        <div class="choice-group span-2">
+          <span>{{ field.label }}</span>
+          {% for choice in field %}
+            <label class="choice">{{ choice.tag }} {{ choice.choice_label }}</label>
+          {% endfor %}
+          {{ field.errors }}
+        </div>
+      {% elif field.widget_type == 'textarea' %}
+        <div class="span-2">{% include "_field.html" %}</div>
+      {% else %}
+        <div>{% include "_field.html" %}</div>
+      {% endif %}
+    {% endfor %}
   </div>
+  <div class="form-buttons">
+    <button type="submit" class="btn btn-app btn-blue">Save study</button>
+    <a href="{% url 'pages:researcher_studies' %}" class="btn btn-app btn-grey">Cancel</a>
+  </div>
+</form>
 {% endblock %}

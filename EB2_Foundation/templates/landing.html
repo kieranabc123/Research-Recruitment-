@@ -1,25 +1,51 @@
 {% extends "base.html" %}
 {% block title %}Research Recruitment App{% endblock %}
-{% block body_class %}auth-page{% endblock %}
-{% block nav %}{% endblock %}
 
-{% block main %}
-<div class="app-shell app-shell--wide">
+{% block body %}
+<main class="app-shell app-shell--auth app-shell--wide" id="main">
   <div class="hero hero--tall">
     <h1>Research Recruitment App</h1>
     <div class="d-flex gap-5 mt-4">
-      <a href="{% url 'accounts:login' %}" class="btn btn-app btn-orange">Login</a>
-      <a href="{% url 'accounts:register' %}" class="btn btn-app btn-blue">Sign up</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'accounts:dashboard' %}" class="btn btn-app btn-blue">Go to your dashboard</a>
+      {% else %}
+        <a href="{% url 'accounts:login' %}" class="btn btn-app btn-orange">Log in</a>
+        <a href="{% url 'accounts:register' %}" class="btn btn-app btn-blue">Sign up</a>
+      {% endif %}
     </div>
     <svg class="hero-wave" viewBox="0 0 400 60" preserveAspectRatio="none">
       <path d="M0,40 C100,0 220,70 400,30 L400,60 L0,60 Z" fill="#fff"/>
     </svg>
   </div>
-  <div class="text-center px-4 py-4" style="font-family: var(--font-heading), serif; font-weight:700;">
-    <p class="fs-4">Straight forward and powerful research recruitment app</p>
-    <p class="fs-4 mt-4" style="color: var(--orange);">Join as a participant or recruiter, today!</p>
+  {% if messages %}
+    <div class="landing-messages">{% include "_messages.html" %}</div>
+  {% endif %}
+
+  <div class="landing-text">
+    <p>Straight forward and powerful research recruitment app</p>
+    <p class="landing-join">Join as a participant or recruiter, today!</p>
   </div>
-</div>
+
+  <section class="how">
+    <h2 class="how-title">How it works</h2>
+    <div class="how-grid">
+      <div class="how-step">
+        <span class="how-num">1</span>
+        <h3>Make a profile</h3>
+        <p>Answer three quick questions. We keep bands, like 18-24, and never exact values.</p>
+      </div>
+      <div class="how-step">
+        <span class="how-num">2</span>
+        <h3>See studies that fit</h3>
+        <p>You only see the studies you qualify for, so no time is wasted on the rest.</p>
+      </div>
+      <div class="how-step">
+        <span class="how-num">3</span>
+        <h3>Apply with consent</h3>
+        <p>Tick the consent box, apply, and follow the answer in My Applications.</p>
+      </div>
+    </div>
+    <p class="how-note">Researchers: post a study, say who can take part, and accept or reject the people who apply.</p>
+  </section>
+</main>
 {% endblock %}
-
-
