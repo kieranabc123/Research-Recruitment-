@@ -5,6 +5,7 @@ from django.contrib.auth.admin import UserAdmin
 from django.core.mail import send_mail
 
 from .models import ParticipantProfile, User
+from .notices import note_if_emails_are_printed
 
 logger = logging.getLogger("accounts")
 
@@ -51,6 +52,8 @@ class CustomUserAdmin(UserAdmin):
                     recipient_list=[user.email],
                 )
             count += 1
+        if count:
+            note_if_emails_are_printed(request)
         return count
 
 

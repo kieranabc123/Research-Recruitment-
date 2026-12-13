@@ -1,0 +1,6 @@
+<div class="ring-block">
+  <div class="ring" style="--pct: {{ profile.percent_complete }}" role="img" aria-label="Profile {{ profile.percent_complete }} percent complete">
+    <span>{{ profile.percent_complete }}%</span>
+  </div>
+  <p class="small"><strong>Your profile</strong><br>{% if profile.is_complete %}All three answers are in.{% else %}Not complete yet.{% endif %}</p>
+</div>

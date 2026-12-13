@@ -1,17 +1,18 @@
 import csv
 
 from django.contrib import messages
-from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from accounts.notices import note_if_emails_are_printed
 from accounts.permissions import role_required
 
 from .applications import (
     ApplicationError,
     apply_to_study,
     decide_application,
+    researcher_studies_with_counts,
     spaces_left,
     study_is_full,
     withdraw_application,
@@ -84,10 +85,7 @@ def application_withdraw(request, pk):
 # Researcher pages: their studies, the applicants, and accept or reject
 @role_required("researcher", approved=True)
 def researcher_studies(request):
-    studies = Study.objects.filter(researcher=request.user).annotate(
-        applicant_count=Count("applications"),
-        accepted_count=Count("applications", filter=Q(applications__status="accepted")),
-    )
+    studies = researcher_studies_with_counts(request.user)
     return render(request, "studies/researcher_studies.html", {"studies": studies})
 
 
@@ -144,6 +142,7 @@ def application_decide(request, pk):
             messages.success(
                 request, "Application accepted." if decision == "accept" else "Application rejected."
             )
+            note_if_emails_are_printed(request)
     return redirect("pages:study_applicants", pk=application.study.pk)
 
 
@@ -156,7 +155,7 @@ def study_create(request):
         study.save()
         messages.success(request, "Study saved.")
         return redirect("pages:researcher_studies")
-    return render(request, "studies/study_form.html", {"form": form, "title": "New study"})
+    return render(request, "studies/study_form.html", {"form": form, "title": "New Study"})
 
 
 @role_required("researcher", approved=True)
@@ -167,4 +166,4 @@ def study_edit(request, pk):
         form.save()
         messages.success(request, "Study updated.")
         return redirect("pages:researcher_studies")
-    return render(request, "studies/study_form.html", {"form": form, "title": "Edit study"})
+    return render(request, "studies/study_form.html", {"form": form, "title": "Edit Study"})

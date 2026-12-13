@@ -1,0 +1,38 @@
+{% with current=request.resolver_match.view_name %}
+<nav class="shortcuts" id="shortcuts" aria-label="Shortcuts">
+  <button type="button" class="shortcuts-arrow" id="shortcutsLeft" aria-label="Scroll left">&#8249;</button>
+  <div class="shortcuts-row" id="shortcutsRow">
+    {% if user.role == 'participant' %}
+      <a class="shortcut {% if current == 'accounts:profile' %}active{% endif %}" href="{% url 'accounts:profile' %}">
+        <span class="shortcut-circle"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+        <span class="shortcut-label">Profile</span>
+      </a>
+      <a class="shortcut {% if current == 'pages:study_list' or current == 'pages:study_detail' %}active{% endif %}" href="{% url 'pages:study_list' %}">
+        <span class="shortcut-circle"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg></span>
+        <span class="shortcut-label">Browse Studies</span>
+      </a>
+      <a class="shortcut {% if current == 'pages:my_applications' %}active{% endif %}" href="{% url 'pages:my_applications' %}">
+        <span class="shortcut-circle"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span>
+        <span class="shortcut-label">My Applications</span>
+      </a>
+    {% endif %}
+    {% if user.role == 'researcher' and user.approved %}
+      <a class="shortcut {% if current == 'pages:researcher_studies' or current == 'pages:study_create' or current == 'pages:study_edit' or current == 'pages:study_applicants' %}active{% endif %}" href="{% url 'pages:researcher_studies' %}">
+        <span class="shortcut-circle"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span>
+        <span class="shortcut-label">My Studies</span>
+      </a>
+    {% endif %}
+    {% if user.role == 'admin' %}
+      <a class="shortcut" href="{% url 'admin:index' %}">
+        <span class="shortcut-circle"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+        <span class="shortcut-label">Admin</span>
+      </a>
+    {% endif %}
+    <a class="shortcut {% if current == 'accounts:dashboard' %}active{% endif %}" href="{% url 'accounts:dashboard' %}">
+      <span class="shortcut-circle"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+      <span class="shortcut-label">Dashboard</span>
+    </a>
+  </div>
+  <button type="button" class="shortcuts-arrow" id="shortcutsRight" aria-label="Scroll right">&#8250;</button>
+</nav>
+{% endwith %}

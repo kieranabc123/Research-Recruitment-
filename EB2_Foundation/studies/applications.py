@@ -1,10 +1,11 @@
 import logging
 
 from django.core.mail import send_mail
+from django.db.models import Count, Prefetch, Q
 from django.utils import timezone
 
-from .matching import check_eligibility, study_reasons
-from .models import Application
+from .matching import check_eligibility, eligible_studies, study_reasons
+from .models import Application, Study
 
 logger = logging.getLogger("studies")
 
@@ -25,6 +26,34 @@ def spaces_left(study):
 # a study is full when its accepted applications reach max_participants
 def study_is_full(study):
     return spaces_left(study) == 0
+
+
+# a researcher's studies with the numbers the dashboard shows, counted in one go
+def researcher_studies_with_counts(researcher):
+    applications = Application.objects.select_related("participant").order_by("-applied_at")
+    studies = list(
+        Study.objects.filter(researcher=researcher)
+        .annotate(
+            applicant_count=Count("applications"),
+            accepted_count=Count("applications", filter=Q(applications__status=Application.Status.ACCEPTED)),
+        )
+        .prefetch_related(Prefetch("applications", queryset=applications))
+    )
+    for study in studies:
+        study.spaces = (
+            max(study.max_participants - study.accepted_count, 0) if study.max_participants else None
+        )
+    return studies
+
+
+# the three numbers on a participant's dashboard
+def participant_numbers(user):
+    applications = Application.objects.filter(participant=user)
+    return {
+        "pending_count": applications.filter(status=Application.Status.PENDING).count(),
+        "accepted_count": applications.filter(status=Application.Status.ACCEPTED).count(),
+        "open_count": len(eligible_studies(user.profile)) if user.profile.is_complete else 0,
+    }
 
 
 # Apply: the checks run in this order and the first one that fails stops the application

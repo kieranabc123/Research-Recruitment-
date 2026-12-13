@@ -1,53 +1,30 @@
-{% extends "base.html" %}
+{% extends "member_base.html" %}
 {% block title %}My profile{% endblock %}
-{% block body_class %}auth-page{% endblock %}
-{% block nav %}{% endblock %}
+{% block page_title %}Profile Manager{% endblock %}
 
-{% block main %}
-<div class="app-shell">
-  {% include "_member_header.html" %}
+{% block content %}
+<div class="page-narrow">
+  <div class="mb-3">{% include "accounts/_profile_ring.html" %}</div>
+  <p class="small text-muted">We store bands, not exact values.</p>
 
-  <div class="px-4 mt-4">
-    {% for message in messages %}
-      <div class="alert alert-{{ message.tags }}" role="alert">{{ message }}</div>
-    {% endfor %}
-
-    <h2 class="fs-4 mb-1" style="color:#5f6f7a;">Profile Manager</h2>
-    <p class="small text-muted">We store bands, not exact values.</p>
-
-    {% if locked %}
-      {% include "accounts/_profile_answers.html" %}
-      <div class="alert alert-info" role="alert">
-        You can change your profile again at {{ profile.next_edit_at|date:"H:i" }}.
+  {% if locked %}
+    {% include "accounts/_profile_answers.html" %}
+    <div class="alert alert-info" role="alert">
+      You can change your profile again at {{ profile.next_edit_at|date:"H:i" }}.
+    </div>
+    <a class="btn btn-app btn-blue" href="{% url 'accounts:dashboard' %}">Back to your dashboard</a>
+  {% else %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "_form_errors.html" %}
+      {% for field in form %}
+        {% include "_field.html" %}
+      {% endfor %}
+      <div class="form-buttons">
+        <button type="submit" class="btn btn-app btn-blue">Save profile</button>
+        <a class="btn btn-app btn-grey" href="{% url 'accounts:dashboard' %}">Cancel</a>
       </div>
-      <a class="btn btn-app btn-blue w-100 mb-4" href="{% url 'accounts:dashboard' %}">Back to your dashboard</a>
-    {% else %}
-      <form method="post" novalidate>
-        {% csrf_token %}
-        {{ form.non_field_errors }}
-
-        {% for field in form %}
-          {% if field.field.widget.input_type == 'checkbox' %}
-            <div class="mb-3 small">
-              {{ field }} <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-              {{ field.errors }}
-            </div>
-          {% else %}
-            <div class="outlined">
-              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-              {{ field }}
-              {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
-              {{ field.errors }}
-            </div>
-          {% endif %}
-        {% endfor %}
-
-        <div class="d-flex gap-3 mt-4 mb-4">
-          <button type="submit" class="btn btn-app btn-blue flex-fill">Save profile</button>
-          <a class="btn btn-app btn-blue flex-fill text-center" href="{% url 'accounts:dashboard' %}">Cancel</a>
-        </div>
-      </form>
-    {% endif %}
-  </div>
+    </form>
+  {% endif %}
 </div>
 {% endblock %}

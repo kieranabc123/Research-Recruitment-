@@ -1,18 +1,9 @@
-{% extends "base.html" %}
-{% block title %}My applications{% endblock %}
-{% block body_class %}auth-page{% endblock %}
-{% block nav %}{% endblock %}
+{% extends "member_base.html" %}
+{% block title %}My Applications{% endblock %}
+{% block page_title %}My Applications{% endblock %}
 
-{% block main %}
-<div class="app-shell">
-  {% include "_member_header.html" %}
-
-  {% for message in messages %}
-    <div class="alert alert-{{ message.tags }} m-3" role="alert">{{ message }}</div>
-  {% endfor %}
-
-  <h2 class="fs-4 px-4 mt-4 mb-0" style="color:#5f6f7a;">My applications</h2>
-
+{% block content %}
+<div class="study-grid">
   {% for application in applications %}
     <div class="study-card">
       <div class="study-card-head">
@@ -23,27 +14,29 @@
       </div>
 
       <dl class="study-meta mt-2">
-        <dt>Applied</dt><dd>{{ application.applied_at|date:"d/m/y" }}</dd>
+        <dt class="i-calendar">Applied</dt><dd>{{ application.applied_at|date:"d/m/y" }}</dd>
         {% if application.study.application_deadline %}
-          <dt>Deadline</dt><dd>{{ application.study.application_deadline|date:"d/m/y" }}</dd>
+          <dt class="i-calendar">Deadline</dt><dd>{{ application.study.application_deadline|date:"d/m/y" }}</dd>
         {% endif %}
       </dl>
 
-      <div class="d-flex gap-3 mt-3">
-        <a href="{% url 'pages:study_detail' application.study.pk %}" class="btn btn-app btn-blue flex-fill text-center">View study</a>
+      <div class="study-buttons">
+        <a href="{% url 'pages:study_detail' application.study.pk %}" class="btn btn-app btn-blue btn-arrow flex-fill text-center">View study</a>
         {% if application.status == 'pending' or application.status == 'accepted' %}
           <form method="post" action="{% url 'pages:application_withdraw' application.pk %}" class="flex-fill">
             {% csrf_token %}
-            <button type="submit" class="btn btn-app btn-withdraw w-100">Withdraw</button>
+            <button type="submit" class="btn btn-app btn-withdraw w-100" data-confirm="Withdraw your application to {{ application.study.title }}?" data-confirm-yes="Yes, withdraw">Withdraw</button>
           </form>
         {% endif %}
       </div>
     </div>
-  {% empty %}
-    <p class="px-4 mt-4">You haven't applied to any studies yet.</p>
-    <div class="px-4 mb-4">
-      <a href="{% url 'pages:study_list' %}" class="btn btn-app btn-blue w-100">Browse studies</a>
-    </div>
   {% endfor %}
 </div>
+
+{% if not applications %}
+  <div class="empty-state">
+    <p>You haven't applied to any studies yet.</p>
+    <a href="{% url 'pages:study_list' %}" class="btn btn-app btn-blue">Browse studies</a>
+  </div>
+{% endif %}
 {% endblock %}
